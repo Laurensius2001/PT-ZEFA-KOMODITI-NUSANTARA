@@ -225,6 +225,7 @@ function ProductCatalogSection({
   onSelectForQuote,
 }) {
   const sectionRef = useRef(null)
+  const mobileListRef = useRef(null)
   const onActiveChangeRef = useRef(onActiveProductChange)
   const [closedForId, setClosedForId] = useState(null)
 
@@ -282,13 +283,43 @@ function ProductCatalogSection({
     }
   }
 
-  const handleMobileToggle = (productId) => {
+  const handleMobileToggle = (productId, event) => {
     const isCurrentlyOpen = activeProduct.id === productId && closedForId !== productId
     if (isCurrentlyOpen) {
       setClosedForId(productId)
-    } else {
-      setClosedForId(null)
-      onActiveProductChange?.(productId)
+      return
+    }
+
+    const clickedArticle = event?.currentTarget?.closest('article')
+    const prevOpenArticle = mobileListRef.current?.querySelector(
+      '.zefa-catalog-mobile-item--open',
+    )
+
+    let collapsedHeightAbove = 0
+    if (
+      clickedArticle &&
+      prevOpenArticle &&
+      prevOpenArticle !== clickedArticle &&
+      (prevOpenArticle.compareDocumentPosition(clickedArticle) &
+        Node.DOCUMENT_POSITION_FOLLOWING)
+    ) {
+      const prevBody = prevOpenArticle.querySelector('.zefa-catalog-mobile-collapse')
+      collapsedHeightAbove = prevBody ? prevBody.getBoundingClientRect().height + 24 : 0
+    }
+
+    const clickedDocTop = clickedArticle
+      ? clickedArticle.getBoundingClientRect().top + window.scrollY
+      : null
+
+    setClosedForId(null)
+    onActiveProductChange?.(productId)
+
+    // Keep newly opened item anchored below navbar so its content expands downward in view
+    if (clickedDocTop !== null && collapsedHeightAbove > 0) {
+      const targetTop = Math.max(0, clickedDocTop - collapsedHeightAbove - 78)
+      window.dispatchEvent(
+        new CustomEvent('zefa:scrollTo', { detail: { top: targetTop } }),
+      )
     }
   }
 
@@ -387,7 +418,7 @@ function ProductCatalogSection({
           {/* Right Column: Mobile Collapsible Accordion (< lg) & Desktop Scrolling List (>= lg) */}
           <div data-catalog-reveal className="lg:col-span-6 lg:pt-4">
             {/* Mobile Collapsible Accordion (< lg) */}
-            <div className="lg:hidden">
+            <div ref={mobileListRef} className="lg:hidden">
               {copy.items.map((product) => {
                 const isOpen =
                   product.id === activeProduct.id && closedForId !== product.id
@@ -400,7 +431,7 @@ function ProductCatalogSection({
                   >
                     <button
                       type="button"
-                      onClick={() => handleMobileToggle(product.id)}
+                      onClick={(event) => handleMobileToggle(product.id, event)}
                       aria-expanded={isOpen}
                       className="flex w-full cursor-pointer items-start justify-between gap-4 text-left"
                     >

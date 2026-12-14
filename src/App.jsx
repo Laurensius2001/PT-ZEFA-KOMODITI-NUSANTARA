@@ -82,10 +82,22 @@ function App() {
       }
     }
 
+    const handleProgrammaticScroll = (event) => {
+      const top = event.detail?.top
+      if (typeof top !== 'number') return
+      if (lenis) {
+        lenis.scrollTo(top, { duration: 0.45 })
+      } else {
+        window.scrollTo({ top, behavior: 'smooth' })
+      }
+    }
+
     document.addEventListener('click', handleAnchorClick)
+    window.addEventListener('zefa:scrollTo', handleProgrammaticScroll)
 
     return () => {
       document.removeEventListener('click', handleAnchorClick)
+      window.removeEventListener('zefa:scrollTo', handleProgrammaticScroll)
       if (lenis) {
         gsap.ticker.remove(update)
         lenis.off('scroll', ScrollTrigger.update)
