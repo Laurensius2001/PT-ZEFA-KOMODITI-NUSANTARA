@@ -1,0 +1,1290 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  --color-obsidian: #070503;
+  --color-obsidian-soft: #110d08;
+  --color-obsidian-card: #120e09;
+  --color-gold-champagne: #f5dfa8;
+  --color-gold-light: #e7c986;
+  --color-gold-primary: #cfa55c;
+  --color-gold-antique: #a6895b;
+  --color-gold-muted: #786240;
+  --color-cream: #f4ebd8;
+  --color-sand: #c6b89e;
+}
+
+/* ==========================================================================
+   Base Reset & Global Luxury Theme
+   ========================================================================== */
+html {
+  background-color: var(--color-obsidian);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  scroll-behavior: auto;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-obsidian);
+  color: var(--color-cream);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: rgba(207, 165, 92, 0.35);
+  color: #fff6e0;
+}
+
+/* ==========================================================================
+   Navigation Bar (Full-Width)
+   ========================================================================== */
+.zefa-navbar {
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    backdrop-filter 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.zefa-navbar--scrolled {
+  background: rgba(8, 6, 4, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(217, 182, 117, 0.2);
+}
+
+.zefa-nav-link {
+  position: relative;
+  color: rgba(244, 235, 216, 0.78);
+  transition: color 0.3s ease;
+}
+
+.zefa-nav-link:hover,
+.zefa-nav-link--active {
+  color: var(--color-gold-champagne);
+}
+
+.zefa-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--color-gold-light), transparent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zefa-nav-link:hover::after,
+.zefa-nav-link--active::after {
+  transform: scaleX(1);
+}
+
+.zefa-logo-glow {
+  filter: drop-shadow(0 0 12px rgba(231, 201, 134, 0.22));
+}
+
+/* ==========================================================================
+   Buttons & Pills
+   ========================================================================== */
+.zefa-btn-gold {
+  background: linear-gradient(135deg, #f3dca4 0%, #dab56c 55%, #be944b 100%);
+  color: #161108;
+  box-shadow:
+    0 6px 22px rgba(207, 165, 92, 0.26),
+    inset 0 1px 0 rgba(255, 248, 224, 0.55);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease,
+    filter 0.3s ease;
+}
+
+.zefa-btn-gold:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 10px 28px rgba(231, 201, 134, 0.38),
+    inset 0 1px 0 rgba(255, 250, 232, 0.7);
+}
+
+.zefa-btn-outline {
+  background: rgba(16, 12, 8, 0.54);
+  border: 1px solid rgba(217, 182, 117, 0.42);
+  color: var(--color-cream);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.zefa-btn-outline:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 223, 168, 0.8);
+  background: rgba(217, 182, 117, 0.12);
+  color: #fff6e0;
+}
+
+.zefa-circle-btn {
+  border: 1px solid rgba(217, 182, 117, 0.38);
+  background: rgba(14, 10, 6, 0.72);
+  color: var(--color-gold-light);
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.zefa-circle-btn:hover {
+  border-color: var(--color-gold-champagne);
+  background: rgba(231, 201, 134, 0.18);
+  color: #fff8e6;
+  transform: scale(1.06);
+}
+
+/* ==========================================================================
+   Hero Section & Above-the-Fold Composition
+   ========================================================================== */
+.zefa-hero {
+  position: relative;
+  background-color: var(--color-obsidian);
+  isolation: isolate;
+}
+
+.zefa-hero-bg-vignette {
+  background:
+    radial-gradient(ellipse 62% 58% at 77% 36%, rgba(235, 190, 108, 0.16) 0%, transparent 65%),
+    linear-gradient(90deg, rgba(7, 5, 3, 0.94) 0%, rgba(7, 5, 3, 0.72) 38%, rgba(7, 5, 3, 0.15) 68%, rgba(7, 5, 3, 0.22) 100%),
+    linear-gradient(180deg, rgba(7, 5, 3, 0.48) 0%, rgba(7, 5, 3, 0) 20%, rgba(7, 5, 3, 0) 78%, var(--color-obsidian) 100%);
+}
+
+.zefa-hero-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.zefa-hero-artboard {
+  position: absolute;
+  top: 3.4rem;
+  left: auto;
+  right: -38%;
+  width: 960px;
+  aspect-ratio: 2496 / 1662;
+}
+
+@media (min-width: 480px) {
+  .zefa-hero-artboard {
+    top: 2.8rem;
+    right: -24%;
+    width: 980px;
+  }
+}
+
+@media (min-width: 768px) {
+  .zefa-hero-artboard {
+    top: 1.2rem;
+    right: -6%;
+    width: 1020px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .zefa-hero-artboard {
+    top: -0.75rem;
+    left: 0;
+    right: 0;
+    width: 101%;
+    transform: none;
+  }
+}
+
+@media (min-width: 1440px) {
+  .zefa-hero-artboard {
+    top: -1.1rem;
+    width: 100%;
+  }
+}
+
+.zefa-hero-globe-glow {
+  filter: drop-shadow(0 0 36px rgba(242, 202, 118, 0.24));
+  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 100%);
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .zefa-hero-globe-glow {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
+.zefa-hero-commodities {
+  top: 19%;
+  left: 11%;
+  transform: scale(1.12);
+  transform-origin: 50% 44.2%;
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.85));
+  will-change: transform;
+}
+
+.zefa-hero-commodities-reflection {
+  top: 19%;
+  left: 11%;
+  transform: scale(1.12, -0.56);
+  transform-origin: 50% 44.2%;
+  opacity: 0.48;
+  filter: blur(1.8px) brightness(0.72) contrast(1.05);
+  mask-image: linear-gradient(
+    180deg,
+    transparent 24%,
+    rgba(0, 0, 0, 0.32) 35%,
+    rgba(0, 0, 0, 0.92) 44.5%,
+    transparent 47%
+  );
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 24%,
+    rgba(0, 0, 0, 0.32) 35%,
+    rgba(0, 0, 0, 0.92) 44.5%,
+    transparent 47%
+  );
+  pointer-events: none;
+}
+
+.zefa-hero-mobile-table-sheen {
+  background: radial-gradient(
+    ellipse 95% 48% at 56% 52%,
+    rgba(138, 98, 46, 0.36) 0%,
+    rgba(68, 46, 20, 0.24) 44%,
+    rgba(7, 5, 3, 0) 78%
+  );
+}
+
+.zefa-hero-mobile-wave-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 150px;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.92) 26%,
+    rgba(0, 0, 0, 0.85) 78%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.92) 26%,
+    rgba(0, 0, 0, 0.85) 78%,
+    transparent 100%
+  );
+}
+
+.zefa-hero-mobile-wave-img {
+  position: absolute;
+  left: -6%;
+  top: -112px;
+  width: 175%;
+  max-width: none;
+  height: auto;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 18px rgba(235, 194, 110, 0.32));
+}
+
+@media (min-width: 768px) {
+  .zefa-hero-commodities {
+    top: 0;
+    left: 0;
+    transform: none;
+    transform-origin: center center;
+  }
+}
+
+.zefa-hero-bottom-shadow {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 5, 3, 0) 0%,
+    rgba(7, 5, 3, 0) 42%,
+    rgba(7, 5, 3, 0.68) 78%,
+    var(--color-obsidian) 100%
+  );
+}
+
+.zefa-hero-charcoal-accent {
+  filter: brightness(0.84) contrast(1.14) drop-shadow(0 16px 26px rgba(0, 0, 0, 0.95));
+  mask-image: radial-gradient(ellipse 76% 76% at 50% 54%, #000 54%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 76% 76% at 50% 54%, #000 54%, transparent 100%);
+}
+
+.zefa-hero-headline {
+  font-size: clamp(1.85rem, 4.05vw, 4.05rem);
+  line-height: 1.07;
+  letter-spacing: -0.015em;
+}
+
+.zefa-hero-title-bright {
+  background: linear-gradient(180deg, #fff6df 0%, #edd39a 58%, #cfa55c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.zefa-hero-title-muted {
+  background: linear-gradient(180deg, #d7be8f 0%, #a98e62 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.zefa-eyebrow-line {
+  height: 1px;
+  background: linear-gradient(90deg, rgba(231, 201, 134, 0.72), rgba(231, 201, 134, 0));
+}
+
+.zefa-scroll-mouse {
+  width: 17px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 1.4px solid rgba(231, 201, 134, 0.55);
+  display: inline-flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.zefa-scroll-dot {
+  width: 2.5px;
+  height: 5.5px;
+  border-radius: 9999px;
+  background-color: var(--color-gold-champagne);
+  animation: zefa-scroll-wheel 1.9s ease-in-out infinite;
+}
+
+@keyframes zefa-scroll-wheel {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(8px);
+    opacity: 0.15;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   Section Dividers & Ambient Atmospheric Glows
+   ========================================================================== */
+.zefa-gold-hairline {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(217, 182, 117, 0.28) 20%,
+    rgba(245, 223, 168, 0.48) 50%,
+    rgba(217, 182, 117, 0.28) 80%,
+    transparent 100%
+  );
+}
+
+.zefa-section-ambient {
+  background:
+    radial-gradient(ellipse 55% 45% at 14% 25%, rgba(196, 152, 74, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 45% at 88% 75%, rgba(196, 152, 74, 0.07) 0%, transparent 70%),
+    var(--color-obsidian);
+}
+
+/* ==========================================================================
+   Product Cards (Mockup-Faithful Dark Studio Style)
+   ========================================================================== */
+.zefa-product-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(22, 17, 12, 0.94) 0%, rgba(10, 8, 5, 0.98) 100%);
+  border: 1px solid rgba(217, 182, 117, 0.28);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(245, 223, 168, 0.08);
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.4s ease;
+}
+
+.zefa-product-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 85% 65% at 50% 28%,
+    rgba(231, 201, 134, 0.15) 0%,
+    transparent 68%
+  );
+  opacity: 0.65;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.zefa-product-card:hover,
+.zefa-product-card--active {
+  transform: translateY(-5px);
+  border-color: rgba(245, 223, 168, 0.64);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.78),
+    0 0 26px rgba(207, 165, 92, 0.16);
+}
+
+.zefa-product-card:hover::before,
+.zefa-product-card--active::before {
+  opacity: 1;
+}
+
+.zefa-product-media {
+  position: relative;
+  width: 96px;
+  height: 68px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2px;
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(66, 51, 30, 0.36) 0%,
+    rgba(13, 10, 6, 0.94) 76%
+  );
+}
+
+@media (min-width: 768px) {
+  .zefa-product-media {
+    width: 100%;
+    height: 140px;
+    padding: 4px 8px 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .zefa-product-media {
+    height: 150px;
+  }
+}
+
+.zefa-product-media-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 8, 5, 0.06) 0%,
+    rgba(10, 8, 5, 0) 52%,
+    rgba(10, 8, 5, 0.82) 90%,
+    rgba(10, 8, 5, 1) 100%
+  );
+}
+
+.zefa-product-img {
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.82)) contrast(1.04);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zefa-product-img--framed {
+  transform: scale(1.06);
+  mask-image: radial-gradient(ellipse 78% 74% at 50% 48%, #000 60%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 74% at 50% 48%, #000 60%, transparent 100%);
+  filter: brightness(0.92) contrast(1.08) saturate(0.92);
+}
+
+.zefa-product-img--cutout {
+  transform: scale(1.1);
+}
+
+.zefa-product-img--cutout-md {
+  transform: scale(1.22);
+}
+
+.zefa-product-img--cutout-lg {
+  transform: scale(1.3);
+}
+
+.zefa-product-card:hover .zefa-product-img--framed,
+.zefa-product-card--active .zefa-product-img--framed {
+  transform: scale(1.12);
+}
+
+.zefa-product-card:hover .zefa-product-img--cutout,
+.zefa-product-card--active .zefa-product-img--cutout {
+  transform: scale(1.17) translateY(-3px);
+}
+
+.zefa-product-card:hover .zefa-product-img--cutout-md,
+.zefa-product-card--active .zefa-product-img--cutout-md {
+  transform: scale(1.29) translateY(-3px);
+}
+
+.zefa-product-card:hover .zefa-product-img--cutout-lg,
+.zefa-product-card--active .zefa-product-img--cutout-lg {
+  transform: scale(1.37) translateY(-3px);
+}
+
+/* ==========================================================================
+   Why Choose ZEFA Section
+   ========================================================================== */
+.zefa-feature-card {
+  background: linear-gradient(145deg, rgba(24, 19, 13, 0.88) 0%, rgba(12, 9, 6, 0.94) 100%);
+  border: 1px solid rgba(217, 182, 117, 0.22);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.zefa-feature-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 223, 168, 0.52);
+  box-shadow:
+    0 18px 38px rgba(0, 0, 0, 0.65),
+    0 0 24px rgba(207, 165, 92, 0.12);
+}
+
+.zefa-why-orb {
+  position: relative;
+  min-height: 146px;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+
+.zefa-why-arc {
+  position: absolute;
+  left: -24px;
+  top: 0;
+  width: 236px;
+  height: 196px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse 72% 64% at 42% 38%,
+    rgba(28, 42, 20, 0.45) 0%,
+    rgba(13, 10, 7, 0.9) 55%,
+    rgba(7, 5, 3, 0) 100%
+  );
+  border: 1.25px solid rgba(235, 202, 132, 0.36);
+  box-shadow:
+    0 0 34px rgba(235, 198, 120, 0.16),
+    inset 0 14px 28px rgba(245, 223, 168, 0.1);
+  mask-image: linear-gradient(180deg, #000 0%, #000 48%, transparent 86%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 48%, transparent 86%);
+  pointer-events: none;
+}
+
+.zefa-why-arc-glow {
+  position: absolute;
+  left: -24px;
+  top: 0;
+  width: 236px;
+  height: 196px;
+  border-radius: 9999px;
+  padding: 2px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 244, 206, 0.92) 0%,
+    rgba(217, 178, 104, 0.45) 35%,
+    transparent 62%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 12px rgba(245, 214, 146, 0.58));
+  pointer-events: none;
+}
+
+.zefa-why-leaf {
+  position: absolute;
+  left: -26px;
+  top: 6px;
+  width: 152px;
+  height: 152px;
+  object-fit: contain;
+  transform: rotate(-8deg);
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.85)) brightness(0.95) contrast(1.06);
+  mask-image: linear-gradient(180deg, #000 0%, #000 76%, transparent 99%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 76%, transparent 99%);
+  pointer-events: none;
+}
+
+/* Mobile-only Why Choose ZEFA Side Leaf Crescent Dome */
+.zefa-why-mobile-visual {
+  position: relative;
+  min-height: 265px;
+  overflow: visible;
+}
+
+.zefa-why-mobile-dome {
+  position: absolute;
+  left: -136px;
+  top: 6px;
+  width: 248px;
+  height: 248px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: radial-gradient(circle at 60% 50%, #1d3a14 0%, #091307 78%, #070503 100%);
+  box-shadow:
+    inset -12px 0 24px rgba(0, 0, 0, 0.45),
+    0 0 28px rgba(20, 40, 14, 0.35);
+  pointer-events: none;
+}
+
+.zefa-why-mobile-leaf {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 48%;
+  transform: scale(1.42) rotate(14deg);
+  filter: brightness(0.95) contrast(1.08) saturate(1.1);
+}
+
+.zefa-why-mobile-arc {
+  position: absolute;
+  left: -140px;
+  top: -6px;
+  width: 272px;
+  height: 272px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(235, 202, 132, 0.55);
+  box-shadow: 0 0 26px rgba(240, 204, 126, 0.28);
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 52%,
+    #000 72%,
+    #000 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 52%,
+    #000 72%,
+    #000 100%
+  );
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+.zefa-footer {
+  background: linear-gradient(180deg, #0b0805 0%, #050402 100%);
+  border-top: 1px solid rgba(217, 182, 117, 0.18);
+}
+
+.zefa-world-dots {
+  opacity: 0.26;
+  filter: drop-shadow(0 0 10px rgba(231, 201, 134, 0.2));
+}
+
+
+/* ==========================================================================
+   Editorial Sections Shared Foundation (#080705 Deep Black & Fine Gold)
+   ========================================================================== */
+.zefa-editorial-section {
+  position: relative;
+  background-color: #080705;
+  scroll-margin-top: 78px;
+}
+
+.zefa-rule-gold {
+  border-color: rgba(217, 182, 117, 0.16);
+}
+
+.zefa-editorial-kicker {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(231, 201, 134, 0.85);
+}
+
+.zefa-editorial-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--color-cream);
+}
+
+/* ==========================================================================
+   Section A: Editorial Product Catalog (#products)
+   ========================================================================== */
+.zefa-catalog-stage {
+  position: relative;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(74, 56, 32, 0.34) 0%, rgba(12, 10, 7, 0.96) 72%),
+    #0b0906;
+  border: 1px solid rgba(217, 182, 117, 0.16);
+  overflow: hidden;
+}
+
+.zefa-catalog-stage-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 7, 5, 0.25) 0%,
+    rgba(8, 7, 5, 0) 35%,
+    rgba(8, 7, 5, 0.72) 84%,
+    rgba(8, 7, 5, 0.96) 100%
+  );
+}
+
+.zefa-catalog-specimen {
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  filter: drop-shadow(0 24px 36px rgba(0, 0, 0, 0.85)) contrast(1.04);
+}
+
+.zefa-catalog-stage:hover .zefa-catalog-specimen {
+  transform: scale(1.04);
+}
+
+.zefa-catalog-specimen--pkm {
+  filter: brightness(0.94) contrast(1.08) saturate(0.95);
+  mask-image: radial-gradient(ellipse 84% 80% at 50% 48%, #000 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 84% 80% at 50% 48%, #000 62%, transparent 100%);
+}
+
+.zefa-catalog-row {
+  position: relative;
+  border-top: 1px solid rgba(217, 182, 117, 0.16);
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+}
+
+.zefa-catalog-row:last-child {
+  border-bottom: 1px solid rgba(217, 182, 117, 0.16);
+}
+
+.zefa-catalog-row:hover,
+.zefa-catalog-row--active {
+  background-color: rgba(217, 182, 117, 0.035);
+  border-top-color: rgba(231, 201, 134, 0.36);
+}
+
+.zefa-catalog-row-arrow {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+}
+
+.zefa-catalog-row:hover .zefa-catalog-row-arrow,
+.zefa-catalog-row--active .zefa-catalog-row-arrow {
+  transform: translateX(6px);
+  color: var(--color-gold-champagne);
+}
+
+/* ==========================================================================
+   Section B: About Us Editorial Split (#about)
+   ========================================================================== */
+.zefa-editorial-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(217, 182, 117, 0.16);
+  background-color: #0d0b08;
+}
+
+.zefa-editorial-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 7, 5, 0.12) 0%,
+    rgba(8, 7, 5, 0) 45%,
+    rgba(8, 7, 5, 0.55) 100%
+  );
+}
+
+.zefa-parallax-img {
+  will-change: transform;
+  transform: scale(1.1);
+}
+
+/* ==========================================================================
+   Section C: Sustainability Cinematic Chapter (#sustainability)
+   ========================================================================== */
+.zefa-cinema-banner {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(217, 182, 117, 0.14);
+  border-bottom: 1px solid rgba(217, 182, 117, 0.14);
+}
+
+.zefa-cinema-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #080705 0%, rgba(8, 7, 5, 0.28) 24%, rgba(8, 7, 5, 0.36) 72%, #080705 100%),
+    linear-gradient(90deg, rgba(8, 7, 5, 0.78) 0%, rgba(8, 7, 5, 0.25) 55%, rgba(8, 7, 5, 0.48) 100%);
+}
+
+/* ==========================================================================
+   Section D: Export Global Trade & 3D Globe (#export)
+   ========================================================================== */
+.zefa-export-globe-wrap {
+  position: relative;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(217, 178, 102, 0.12) 0%,
+    rgba(130, 98, 44, 0.04) 42%,
+    rgba(8, 7, 5, 0) 70%
+  );
+}
+
+.zefa-export-step {
+  border-top: 1px solid rgba(217, 182, 117, 0.16);
+  transition: border-color 0.35s ease;
+}
+
+.zefa-export-step:hover {
+  border-top-color: rgba(245, 223, 168, 0.5);
+}
+
+/* ==========================================================================
+   Section E: Contact Architectural Desk (#contact)
+   ========================================================================== */
+.zefa-input-line {
+  width: 100%;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(217, 182, 117, 0.24);
+  padding: 0.75rem 0;
+  color: var(--color-cream);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.3s ease;
+}
+
+.zefa-input-line::placeholder {
+  color: rgba(198, 184, 158, 0.45);
+}
+
+.zefa-input-line:focus {
+  border-bottom-color: var(--color-gold-champagne);
+}
+
+.zefa-input-line option {
+  background-color: #110d08;
+  color: var(--color-cream);
+}
+
+.zefa-contact-link {
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.zefa-contact-link:hover {
+  color: var(--color-gold-champagne);
+}
+
+
+/* ==========================================================================
+   LIGHT MODE — Warm Alabaster Ivory & Antique Burnished Gold
+   (Dark Mode remains 100% unchanged when data-theme="dark" or unset)
+   ========================================================================== */
+:root[data-theme="light"] {
+  --color-obsidian: #f7f3eb;
+  --color-obsidian-soft: #efe8da;
+  --color-obsidian-card: #fdfbf7;
+  --color-cream: #1d160e;
+  --color-sand: #544636;
+  --color-gold-champagne: #7a5417;
+  --color-gold-light: #966a22;
+  --color-gold-primary: #b6893c;
+  --color-gold-antique: #7b6036;
+  --color-gold-muted: #9e8764;
+  color-scheme: light;
+}
+
+:root[data-theme="light"] ::selection {
+  background-color: rgba(182, 137, 60, 0.28);
+  color: #1a130a;
+}
+
+:root[data-theme="light"] .zefa-navbar {
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme="light"] .zefa-navbar--scrolled {
+  background: rgba(250, 247, 240, 0.9);
+  border-bottom-color: rgba(150, 106, 34, 0.22);
+  box-shadow: 0 6px 24px rgba(42, 30, 12, 0.06);
+}
+
+:root[data-theme="light"] .zefa-mobile-drawer {
+  background-color: rgba(250, 247, 240, 0.97);
+  border-top-color: rgba(150, 106, 34, 0.2);
+}
+
+:root[data-theme="light"] .zefa-nav-link {
+  color: rgba(29, 22, 14, 0.78);
+}
+
+:root[data-theme="light"] .zefa-nav-link:hover,
+:root[data-theme="light"] .zefa-nav-link--active {
+  color: #7a5417;
+}
+
+:root[data-theme="light"] .zefa-logo-glow {
+  filter: drop-shadow(0 1px 2px rgba(24, 16, 6, 0.34));
+}
+
+:root[data-theme="light"] .zefa-btn-gold {
+  background: linear-gradient(135deg, #e8c77f 0%, #c99b48 60%, #a97c2f 100%);
+  color: #1a1207;
+  box-shadow:
+    0 6px 20px rgba(150, 106, 34, 0.24),
+    inset 0 1px 0 rgba(255, 250, 235, 0.65);
+}
+
+:root[data-theme="light"] .zefa-btn-outline {
+  background: rgba(255, 253, 248, 0.78);
+  border-color: rgba(150, 106, 34, 0.36);
+  color: #241a0f;
+}
+
+:root[data-theme="light"] .zefa-btn-outline:hover {
+  border-color: rgba(122, 84, 23, 0.75);
+  background: rgba(232, 199, 127, 0.18);
+  color: #161008;
+}
+
+:root[data-theme="light"] .zefa-circle-btn {
+  border-color: rgba(150, 106, 34, 0.35);
+  background: rgba(255, 253, 248, 0.85);
+  color: #7a5417;
+}
+
+:root[data-theme="light"] .zefa-circle-btn:hover {
+  border-color: #7a5417;
+  background: rgba(201, 155, 72, 0.16);
+  color: #3d2809;
+}
+
+/* Light Mode Hero */
+:root[data-theme="light"] .zefa-hero {
+  background-color: #f7f3eb;
+}
+
+:root[data-theme="light"] .zefa-hero-bg-img {
+  opacity: 0.05;
+  filter: invert(1) sepia(0.35);
+}
+
+:root[data-theme="light"] .zefa-hero-bg-vignette {
+  background:
+    radial-gradient(ellipse 68% 60% at 76% 36%, rgba(218, 178, 102, 0.24) 0%, transparent 65%),
+    linear-gradient(90deg, rgba(247, 243, 235, 0.94) 0%, rgba(247, 243, 235, 0.74) 38%, rgba(247, 243, 235, 0.18) 70%, rgba(247, 243, 235, 0.2) 100%),
+    linear-gradient(180deg, rgba(247, 243, 235, 0.4) 0%, rgba(247, 243, 235, 0) 24%, rgba(247, 243, 235, 0) 76%, #f7f3eb 100%);
+}
+
+:root[data-theme="light"] .zefa-hero-left-shield {
+  background: linear-gradient(
+    90deg,
+    rgba(247, 243, 235, 0.88) 0%,
+    rgba(247, 243, 235, 0.48) 55%,
+    transparent 100%
+  );
+}
+
+:root[data-theme="light"] .zefa-hero-globe-glow {
+  filter: drop-shadow(0 8px 28px rgba(154, 112, 38, 0.24)) contrast(1.06);
+}
+
+:root[data-theme="light"] .zefa-hero-commodities {
+  filter: drop-shadow(0 16px 22px rgba(42, 28, 10, 0.28));
+}
+
+:root[data-theme="light"] .zefa-hero-commodities-reflection {
+  opacity: 0.22;
+  filter: blur(2px) brightness(0.95);
+}
+
+:root[data-theme="light"] .zefa-hero-charcoal-accent {
+  filter: brightness(0.95) contrast(1.05) drop-shadow(0 14px 20px rgba(34, 24, 10, 0.25));
+}
+
+:root[data-theme="light"] .zefa-hero-mobile-table-sheen {
+  background: radial-gradient(
+    ellipse 95% 48% at 56% 52%,
+    rgba(184, 140, 68, 0.24) 0%,
+    rgba(220, 196, 152, 0.18) 46%,
+    rgba(247, 243, 235, 0) 78%
+  );
+}
+
+:root[data-theme="light"] .zefa-hero-bottom-shadow {
+  background: linear-gradient(
+    180deg,
+    rgba(247, 243, 235, 0) 0%,
+    rgba(247, 243, 235, 0) 45%,
+    rgba(247, 243, 235, 0.72) 80%,
+    #f7f3eb 100%
+  );
+}
+
+:root[data-theme="light"] .zefa-hero-title-bright {
+  background: linear-gradient(180deg, #1a1209 0%, #3a2912 65%, #5c4019 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme="light"] .zefa-hero-title-muted {
+  background: linear-gradient(180deg, #9d7128 0%, #7a5417 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme="light"] .zefa-eyebrow-line {
+  background: linear-gradient(90deg, rgba(150, 106, 34, 0.72), rgba(150, 106, 34, 0));
+}
+
+:root[data-theme="light"] .zefa-scroll-mouse {
+  border-color: rgba(138, 96, 28, 0.55);
+}
+
+:root[data-theme="light"] .zefa-scroll-dot {
+  background-color: #8a601c;
+}
+
+/* Light Mode Section Backgrounds & Hairlines */
+:root[data-theme="light"] .zefa-section-ambient {
+  background:
+    radial-gradient(ellipse 55% 45% at 14% 25%, rgba(196, 152, 74, 0.1) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 45% at 88% 75%, rgba(196, 152, 74, 0.08) 0%, transparent 70%),
+    #f7f3eb;
+}
+
+:root[data-theme="light"] .zefa-editorial-section {
+  background-color: #f7f3eb;
+}
+
+:root[data-theme="light"] .zefa-editorial-kicker {
+  color: #8c6320;
+}
+
+/* Light Mode Above-the-Fold Product Cards */
+:root[data-theme="light"] .zefa-product-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f6efe2 100%);
+  border-color: rgba(154, 118, 56, 0.25);
+  box-shadow: 0 10px 26px rgba(42, 30, 12, 0.08);
+}
+
+:root[data-theme="light"] .zefa-product-card:hover,
+:root[data-theme="light"] .zefa-product-card--active {
+  border-color: rgba(142, 100, 32, 0.62);
+  box-shadow:
+    0 16px 34px rgba(42, 30, 12, 0.13),
+    0 0 20px rgba(182, 137, 60, 0.14);
+}
+
+:root[data-theme="light"] .zefa-product-media {
+  background: radial-gradient(
+    circle at 50% 44%,
+    #ffffff 0%,
+    #efe6d6 80%
+  );
+}
+
+:root[data-theme="light"] .zefa-product-media-fade {
+  background: linear-gradient(
+    180deg,
+    rgba(246, 239, 226, 0) 0%,
+    rgba(246, 239, 226, 0) 58%,
+    rgba(246, 239, 226, 0.84) 92%,
+    #f6efe2 100%
+  );
+}
+
+:root[data-theme="light"] .zefa-product-img {
+  filter: drop-shadow(0 10px 16px rgba(42, 28, 10, 0.22)) contrast(1.02);
+}
+
+/* Light Mode Why Choose ZEFA */
+:root[data-theme="light"] .zefa-feature-card {
+  background: linear-gradient(145deg, #ffffff 0%, #f5eee0 100%);
+  border-color: rgba(154, 118, 56, 0.24);
+  box-shadow: 0 10px 26px rgba(42, 30, 12, 0.07);
+}
+
+:root[data-theme="light"] .zefa-feature-card:hover {
+  border-color: rgba(142, 100, 32, 0.56);
+  box-shadow: 0 14px 30px rgba(42, 30, 12, 0.12);
+}
+
+:root[data-theme="light"] .zefa-why-arc {
+  background: radial-gradient(
+    ellipse 72% 64% at 42% 38%,
+    rgba(196, 214, 180, 0.45) 0%,
+    rgba(245, 238, 224, 0.92) 58%,
+    rgba(247, 243, 235, 0) 100%
+  );
+  border-color: rgba(154, 118, 56, 0.42);
+  box-shadow: 0 0 28px rgba(154, 118, 56, 0.16);
+}
+
+:root[data-theme="light"] .zefa-why-leaf {
+  filter: drop-shadow(0 10px 18px rgba(32, 24, 10, 0.24));
+}
+
+:root[data-theme="light"] .zefa-why-mobile-dome {
+  background: radial-gradient(circle at 60% 50%, #244a18 0%, #152b0e 78%, #0e1e09 100%);
+  box-shadow: 0 8px 24px rgba(32, 24, 10, 0.18);
+}
+
+:root[data-theme="light"] .zefa-why-mobile-arc {
+  border-color: rgba(150, 106, 34, 0.52);
+  box-shadow: 0 0 20px rgba(182, 137, 60, 0.2);
+}
+
+/* Light Mode Product Catalog Stage & Rows */
+:root[data-theme="light"] .zefa-catalog-stage {
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 40%, #ffffff 0%, #efe6d5 76%),
+    #f3ebdc;
+  border-color: rgba(154, 118, 56, 0.26);
+  box-shadow: 0 18px 40px rgba(42, 30, 12, 0.08);
+}
+
+:root[data-theme="light"] .zefa-catalog-stage-vignette {
+  background: linear-gradient(
+    180deg,
+    rgba(247, 243, 235, 0.14) 0%,
+    rgba(247, 243, 235, 0) 35%,
+    rgba(243, 235, 220, 0.78) 80%,
+    rgba(243, 235, 220, 0.96) 100%
+  );
+}
+
+:root[data-theme="light"] .zefa-catalog-specimen {
+  filter: drop-shadow(0 18px 24px rgba(42, 28, 10, 0.24)) contrast(1.03);
+}
+
+:root[data-theme="light"] .zefa-catalog-row {
+  border-top-color: rgba(154, 118, 56, 0.2);
+}
+
+:root[data-theme="light"] .zefa-catalog-row:last-child {
+  border-bottom-color: rgba(154, 118, 56, 0.2);
+}
+
+:root[data-theme="light"] .zefa-catalog-row:hover,
+:root[data-theme="light"] .zefa-catalog-row--active {
+  background-color: rgba(182, 137, 60, 0.07);
+  border-top-color: rgba(150, 106, 34, 0.45);
+}
+
+/* Light Mode About & Editorial Frames */
+:root[data-theme="light"] .zefa-editorial-frame {
+  border-color: rgba(154, 118, 56, 0.24);
+  background-color: #ece3d2;
+  box-shadow: 0 16px 36px rgba(42, 30, 12, 0.1);
+}
+
+:root[data-theme="light"] .zefa-editorial-frame::after {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 18, 10, 0.06) 0%,
+    rgba(24, 18, 10, 0) 50%,
+    rgba(24, 18, 10, 0.22) 100%
+  );
+}
+
+/* Light Mode Sustainability Cinematic Banner (Keep high-contrast bright text over photography) */
+:root[data-theme="light"] .zefa-cinema-scrim {
+  background:
+    linear-gradient(180deg, #f7f3eb 0%, rgba(16, 14, 10, 0.28) 20%, rgba(16, 14, 10, 0.48) 76%, #f7f3eb 100%),
+    linear-gradient(90deg, rgba(16, 14, 10, 0.72) 0%, rgba(16, 14, 10, 0.28) 56%, rgba(16, 14, 10, 0.42) 100%);
+}
+
+:root[data-theme="light"] .zefa-cinema-banner .zefa-editorial-kicker {
+  color: #f3d796;
+}
+
+:root[data-theme="light"] .zefa-cinema-banner .zefa-eyebrow-line {
+  background: linear-gradient(90deg, rgba(243, 215, 150, 0.8), rgba(243, 215, 150, 0));
+}
+
+:root[data-theme="light"] .zefa-cinema-banner .zefa-editorial-display,
+:root[data-theme="light"] .zefa-cinema-banner p {
+  color: #fbf6ec;
+}
+
+/* Light Mode Export Globe Aura */
+:root[data-theme="light"] .zefa-export-globe-wrap {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(196, 152, 74, 0.16) 0%,
+    rgba(196, 152, 74, 0.05) 45%,
+    rgba(247, 243, 235, 0) 72%
+  );
+}
+
+/* Light Mode Contact Inputs */
+:root[data-theme="light"] .zefa-input-line {
+  border-bottom-color: rgba(142, 100, 32, 0.3);
+  color: #1d160e;
+}
+
+:root[data-theme="light"] .zefa-input-line::placeholder {
+  color: rgba(84, 70, 54, 0.55);
+}
+
+:root[data-theme="light"] .zefa-input-line:focus {
+  border-bottom-color: #7a5417;
+}
+
+:root[data-theme="light"] .zefa-input-line option {
+  background-color: #fdfbf7;
+  color: #1d160e;
+}
+
+/* Light Mode Footer */
+:root[data-theme="light"] .zefa-footer {
+  background: linear-gradient(180deg, #efe8da 0%, #e7decb 100%);
+  border-top-color: rgba(154, 118, 56, 0.24);
+}
+
+:root[data-theme="light"] .zefa-world-dots {
+  opacity: 0.42;
+}

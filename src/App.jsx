@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Lenis from 'lenis'
+import Navbar from './components/Navbar'
+import HeroSection from './components/HeroSection'
+import ProductsSection from './components/ProductsSection'
+import WhyChooseSection from './components/WhyChooseSection'
+import ProductCatalogSection from './components/ProductCatalogSection'
+import AboutSection from './components/AboutSection'
+import SustainabilitySection from './components/SustainabilitySection'
+import ExportSection from './components/ExportSection'
+import ContactSection from './components/ContactSection'
+import Footer from './components/Footer'
+
+gsap.registerPlugin(ScrollTrigger)
+
+function getInitialTheme() {
+  try {
+    const saved = window.localStorage.getItem('zefa-theme')
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    // Fallback to dark mode if storage is unavailable
+  }
+  return 'dark'
+}
+
+function App() {
+  const [lang, setLang] = useState('en')
+  const [theme, setTheme] = useState(getInitialTheme)
+  const [focusedCatalogProduct, setFocusedCatalogProduct] = useState('pke')
+  const [selectedQuoteCommodity, setSelectedQuoteCommodity] = useState(
+    'Palm Kernel Expeller / Palm Kernel Meal (PKM)',
+  )
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    try {
+      window.localStorage.setItem('zefa-theme', theme)
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [theme])
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.15,
+      smoothWheel: true,
+    })
+
+    lenis.on('scroll', ScrollTrigger.update)
+
+    const update = (time) => {
+      lenis.raf(time * 1000)
+    }
+
+    gsap.ticker.add(update)
+    gsap.ticker.lagSmoothing(0)
+
+    const handleAnchorClick = (event) => {
+      const anchor = event.target.closest('a[href^="#"]')
+      if (!anchor) return
+      const href = anchor.getAttribute('href')
+      if (!href || href === '#') return
+      const target = document.querySelector(href)
+      if (target) {
+        event.preventDefault()
+        lenis.scrollTo(target, { offset: -72 })
+      }
+    }
+
+    document.addEventListener('click', handleAnchorClick)
+
+    return () => {
+      document.removeEventListener('click', handleAnchorClick)
+      gsap.ticker.remove(update)
+      lenis.off('scroll', ScrollTrigger.update)
+      lenis.destroy()
+    }
+  }, [])
+
+  const handleToggleLang = () => {
+    setLang((prev) => (prev === 'en' ? 'id' : 'en'))
+  }
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  }
+
+  return (
+    <div className="zefa-app-shell min-h-screen w-full bg-obsidian text-cream">
+      <Navbar
+        lang={lang}
+        onToggleLang={handleToggleLang}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+      />
+      <main>
+        <HeroSection lang={lang} theme={theme} />
+        <ProductsSection
+          lang={lang}
+          onInspectProduct={setFocusedCatalogProduct}
+        />
+        <WhyChooseSection lang={lang} />
+        <ProductCatalogSection
+          lang={lang}
+          activeProductId={focusedCatalogProduct}
+          onActiveProductChange={setFocusedCatalogProduct}
+          onSelectForQuote={setSelectedQuoteCommodity}
+        />
+        <AboutSection lang={lang} />
+        <SustainabilitySection lang={lang} />
+        <ExportSection lang={lang} theme={theme} />
+        <ContactSection
+          lang={lang}
+          selectedCommodity={selectedQuoteCommodity}
+          onCommodityChange={setSelectedQuoteCommodity}
+        />
+      </main>
+      <Footer lang={lang} />
+    </div>
+  )
+}
+
+export default App
