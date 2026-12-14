@@ -9,11 +9,12 @@ function HeroCanvas({ theme = 'dark' }) {
     if (!container) return undefined
 
     const isLight = theme === 'light'
+    const isMobile = window.innerWidth < 768
 
     let renderer
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobile,
         alpha: true,
         powerPreference: 'high-performance',
       })
@@ -28,7 +29,8 @@ function HeroCanvas({ theme = 'dark' }) {
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100)
     camera.position.z = 14
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    const maxDpr = isMobile ? 1.5 : 2
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr))
     renderer.setSize(width, height)
     renderer.setClearColor(0x000000, 0)
     container.appendChild(renderer.domElement)
@@ -55,10 +57,9 @@ function HeroCanvas({ theme = 'dark' }) {
     }
     const spriteTexture = new THREE.CanvasTexture(spriteCanvas)
 
-    // Ambient golden dust particles clustered lightly around globe & wave path
-    const particleCount = 140
+    // Adaptive particle budget for mobile vs desktop
+    const particleCount = isMobile ? 65 : 130
     const positions = new Float32Array(particleCount * 3)
-    const scales = new Float32Array(particleCount)
 
     for (let i = 0; i < particleCount; i += 1) {
       const i3 = i * 3
@@ -68,7 +69,6 @@ function HeroCanvas({ theme = 'dark' }) {
         : (Math.random() - 0.5) * 22
       positions[i3 + 1] = (Math.random() - 0.45) * 10
       positions[i3 + 2] = (Math.random() - 0.5) * 8
-      scales[i] = Math.random()
     }
 
     const geometry = new THREE.BufferGeometry()
@@ -89,7 +89,7 @@ function HeroCanvas({ theme = 'dark' }) {
 
     // Subtle golden orbital ring shimmer near top-right globe region
     const ringGeometry = new THREE.BufferGeometry()
-    const ringPoints = 96
+    const ringPoints = isMobile ? 56 : 96
     const ringPositions = new Float32Array(ringPoints * 3)
     for (let i = 0; i < ringPoints; i += 1) {
       const angle = (i / ringPoints) * Math.PI * 2
@@ -119,6 +119,7 @@ function HeroCanvas({ theme = 'dark' }) {
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 }
 
     const handlePointerMove = (event) => {
+      if (isMobile) return
       pointer.targetX = (event.clientX / window.innerWidth - 0.5) * 0.9
       pointer.targetY = (event.clientY / window.innerHeight - 0.5) * 0.5
     }
@@ -132,13 +133,16 @@ function HeroCanvas({ theme = 'dark' }) {
       renderer.setSize(w, h)
     }
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true })
-    window.addEventListener('resize', handleResize)
-
     let frameId = 0
+    let isInView = true
+    let isPageVisible = !document.hidden
     const clock = new THREE.Clock()
 
     const animate = () => {
+      if (!isInView || !isPageVisible) {
+        frameId = 0
+        return
+      }
       frameId = window.requestAnimationFrame(animate)
       const elapsed = clock.getElapsedTime()
 
@@ -156,12 +160,55 @@ function HeroCanvas({ theme = 'dark' }) {
       renderer.render(scene, camera)
     }
 
-    animate()
+    const startLoop = () => {
+      if (!frameId && isInView && isPageVisible) {
+        clock.start()
+        animate()
+      }
+    }
+
+    const stopLoop = () => {
+      if (frameId) {
+        window.cancelAnimationFrame(frameId)
+        frameId = 0
+      }
+    }
+
+    // Pause WebGL rendering automatically when Hero scrolls off-screen
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isInView = entries[0]?.isIntersecting ?? true
+        if (isInView) {
+          startLoop()
+        } else {
+          stopLoop()
+        }
+      },
+      { threshold: 0.01 },
+    )
+    observer.observe(container)
+
+    const handleVisibilityChange = () => {
+      isPageVisible = !document.hidden
+      if (isPageVisible) {
+        startLoop()
+      } else {
+        stopLoop()
+      }
+    }
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true })
+    window.addEventListener('resize', handleResize)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    startLoop()
 
     return () => {
-      window.cancelAnimationFrame(frameId)
+      stopLoop()
+      observer.disconnect()
       window.removeEventListener('pointermove', handlePointerMove)
       window.removeEventListener('resize', handleResize)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       geometry.dispose()
       material.dispose()
       ringGeometry.dispose()

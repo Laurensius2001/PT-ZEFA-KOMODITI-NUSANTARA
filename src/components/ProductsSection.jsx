@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import produkPke from '../assets/produk/produk (1).png'
-import produkBriket from '../assets/produk/produk (2).png'
-import produkCharcoal from '../assets/produk/produk (3).png'
-import produkAgarwood from '../assets/produk/produk (4).png'
-import produkGreenbeans from '../assets/produk/produk (5).png'
+import produkPke from '../assets/produk/produk-1-sm.webp'
+import produkBriket from '../assets/produk/produk-2-sm.webp'
+import produkCharcoal from '../assets/produk/produk-3-sm.webp'
+import produkAgarwood from '../assets/produk/produk-4-sm.webp'
+import produkGreenbeans from '../assets/produk/produk-5-sm.webp'
 
 const PRODUCTS_DATA = {
   en: {
@@ -222,6 +222,9 @@ function ProductsSection({ lang = 'en', onInspectProduct }) {
                     <img
                       src={product.image}
                       alt={product.name}
+                      width="480"
+                      height="480"
+                      decoding="async"
                       className={`zefa-product-img ${product.imgVariant}`}
                     />
                     <div className="zefa-product-media-fade hidden md:block" aria-hidden="true" />
@@ -270,4 +273,4 @@ function ProductsSection({ lang = 'en', onInspectProduct }) {
   )
 }
 
-export default ProductsSection
+export default memo(ProductsSection)

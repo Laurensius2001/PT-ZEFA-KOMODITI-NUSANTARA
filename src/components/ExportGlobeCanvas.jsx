@@ -18,11 +18,12 @@ function ExportGlobeCanvas({ theme = 'dark' }) {
     if (!container) return undefined
 
     const isLight = theme === 'light'
+    const isMobile = window.innerWidth < 768
 
     let renderer
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobile,
         alpha: true,
         powerPreference: 'high-performance',
       })
@@ -37,7 +38,8 @@ function ExportGlobeCanvas({ theme = 'dark' }) {
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100)
     camera.position.set(0, 0.35, 7.6)
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    const maxDpr = isMobile ? 1.5 : 2
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr))
     renderer.setSize(width, height)
     renderer.setClearColor(0x000000, 0)
     container.appendChild(renderer.domElement)
@@ -252,14 +254,16 @@ function ExportGlobeCanvas({ theme = 'dark' }) {
       renderer.setSize(w, h)
     }
 
-    container.addEventListener('pointermove', handlePointerMove, { passive: true })
-    container.addEventListener('pointerleave', handlePointerLeave)
-    window.addEventListener('resize', handleResize)
-
     let frameId = 0
+    let isInView = true
+    let isPageVisible = !document.hidden
     const clock = new THREE.Clock()
 
     const animate = () => {
+      if (!isInView || !isPageVisible) {
+        frameId = 0
+        return
+      }
       frameId = window.requestAnimationFrame(animate)
       const elapsed = clock.getElapsedTime()
 
@@ -282,13 +286,56 @@ function ExportGlobeCanvas({ theme = 'dark' }) {
       renderer.render(scene, camera)
     }
 
-    animate()
+    const startLoop = () => {
+      if (!frameId && isInView && isPageVisible) {
+        clock.start()
+        animate()
+      }
+    }
+
+    const stopLoop = () => {
+      if (frameId) {
+        window.cancelAnimationFrame(frameId)
+        frameId = 0
+      }
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isInView = entries[0]?.isIntersecting ?? true
+        if (isInView) {
+          startLoop()
+        } else {
+          stopLoop()
+        }
+      },
+      { threshold: 0.01 },
+    )
+    observer.observe(container)
+
+    const handleVisibilityChange = () => {
+      isPageVisible = !document.hidden
+      if (isPageVisible) {
+        startLoop()
+      } else {
+        stopLoop()
+      }
+    }
+
+    container.addEventListener('pointermove', handlePointerMove, { passive: true })
+    container.addEventListener('pointerleave', handlePointerLeave)
+    window.addEventListener('resize', handleResize)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    startLoop()
 
     return () => {
-      window.cancelAnimationFrame(frameId)
+      stopLoop()
+      observer.disconnect()
       container.removeEventListener('pointermove', handlePointerMove)
       container.removeEventListener('pointerleave', handlePointerLeave)
       window.removeEventListener('resize', handleResize)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
 
       coreGeo.dispose()
       coreMat.dispose()

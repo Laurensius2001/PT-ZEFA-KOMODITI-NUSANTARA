@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
@@ -14,6 +14,7 @@ import ContactSection from './components/ContactSection'
 import Footer from './components/Footer'
 
 gsap.registerPlugin(ScrollTrigger)
+gsap.config({ force3D: true })
 
 function getInitialTheme() {
   try {
@@ -43,19 +44,26 @@ function App() {
   }, [theme])
 
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.15,
-      smoothWheel: true,
-    })
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
 
-    lenis.on('scroll', ScrollTrigger.update)
+    const lenis = prefersReducedMotion
+      ? null
+      : new Lenis({
+          duration: 1.05,
+          smoothWheel: true,
+        })
 
     const update = (time) => {
-      lenis.raf(time * 1000)
+      lenis?.raf(time * 1000)
     }
 
-    gsap.ticker.add(update)
-    gsap.ticker.lagSmoothing(0)
+    if (lenis) {
+      lenis.on('scroll', ScrollTrigger.update)
+      gsap.ticker.add(update)
+      gsap.ticker.lagSmoothing(0)
+    }
 
     const handleAnchorClick = (event) => {
       const anchor = event.target.closest('a[href^="#"]')
@@ -65,7 +73,11 @@ function App() {
       const target = document.querySelector(href)
       if (target) {
         event.preventDefault()
-        lenis.scrollTo(target, { offset: -72 })
+        if (lenis) {
+          lenis.scrollTo(target, { offset: -72 })
+        } else {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
       }
     }
 
@@ -73,19 +85,21 @@ function App() {
 
     return () => {
       document.removeEventListener('click', handleAnchorClick)
-      gsap.ticker.remove(update)
-      lenis.off('scroll', ScrollTrigger.update)
-      lenis.destroy()
+      if (lenis) {
+        gsap.ticker.remove(update)
+        lenis.off('scroll', ScrollTrigger.update)
+        lenis.destroy()
+      }
     }
   }, [])
 
-  const handleToggleLang = () => {
+  const handleToggleLang = useCallback(() => {
     setLang((prev) => (prev === 'en' ? 'id' : 'en'))
-  }
+  }, [])
 
-  const handleToggleTheme = () => {
+  const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-  }
+  }, [])
 
   return (
     <div className="zefa-app-shell min-h-screen w-full bg-obsidian text-cream">

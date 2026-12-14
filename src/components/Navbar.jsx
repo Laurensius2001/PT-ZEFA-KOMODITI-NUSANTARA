@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import logoImg from '../assets/logo.png'
 
 const NAV_COPY = {
@@ -105,6 +105,10 @@ function Navbar({ lang = 'en', onToggleLang, theme = 'dark', onToggleTheme }) {
           <img
             src={logoImg}
             alt="PT ZEFA KOMODITI NUSANTARA"
+            width="440"
+            height="325"
+            fetchPriority="high"
+            decoding="sync"
             className="zefa-logo-glow h-8 w-auto object-contain sm:h-10 lg:h-12"
           />
         </a>
@@ -273,4 +277,4 @@ function Navbar({ lang = 'en', onToggleLang, theme = 'dark', onToggleTheme }) {
   )
 }
 
-export default Navbar
+export default memo(Navbar)

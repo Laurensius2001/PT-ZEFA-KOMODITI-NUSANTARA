@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import produkPke from '../assets/produk/produk (1).png'
-import produkBriket from '../assets/produk/produk (2).png'
-import produkCharcoal from '../assets/produk/produk (3).png'
-import produkAgarwood from '../assets/produk/produk (4).png'
-import produkGreenbeans from '../assets/produk/produk (5).png'
+import produkPke from '../assets/produk/produk-1.webp'
+import produkBriket from '../assets/produk/produk-2.webp'
+import produkCharcoal from '../assets/produk/produk-3.webp'
+import produkAgarwood from '../assets/produk/produk-4.webp'
+import produkGreenbeans from '../assets/produk/produk-5.webp'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -315,6 +315,10 @@ function ProductCatalogSection({
                   key={activeProduct.id}
                   src={activeProduct.image}
                   alt={activeProduct.name}
+                  width="1024"
+                  height="1024"
+                  loading="lazy"
+                  decoding="async"
                   className={`zefa-catalog-specimen ${
                     activeProduct.isPkm
                       ? 'zefa-catalog-specimen--pkm h-full w-full object-cover object-center'
@@ -429,12 +433,15 @@ function ProductCatalogSection({
                         <img
                           src={product.image}
                           alt={product.name}
+                          width="1024"
+                          height="1024"
                           className={
                             product.isPkm
                               ? 'zefa-catalog-specimen--pkm h-full w-full object-cover object-center'
                               : 'max-h-full max-w-full object-contain'
                           }
                           loading="lazy"
+                          decoding="async"
                         />
                       </div>
                     </div>

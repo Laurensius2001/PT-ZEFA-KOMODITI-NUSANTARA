@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import logoImg from '../assets/logo.png'
 
 const FOOTER_COPY = {
@@ -35,6 +36,10 @@ function Footer({ lang = 'en' }) {
             <img
               src={logoImg}
               alt="PT ZEFA KOMODITI NUSANTARA"
+              width="440"
+              height="325"
+              loading="lazy"
+              decoding="async"
               className="zefa-logo-glow h-14 w-auto shrink-0 object-contain"
             />
             <div>
@@ -170,4 +175,4 @@ function Footer({ lang = 'en' }) {
   )
 }
 
-export default Footer
+export default memo(Footer)

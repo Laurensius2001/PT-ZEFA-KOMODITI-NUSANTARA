@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, lazy, memo, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import ExportGlobeCanvas from './ExportGlobeCanvas'
+
+const ExportGlobeCanvas = lazy(() => import('./ExportGlobeCanvas'))
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -78,7 +79,27 @@ const EXPORT_COPY = {
 
 function ExportSection({ lang = 'en', theme = 'dark' }) {
   const sectionRef = useRef(null)
+  const [loadGlobe, setLoadGlobe] = useState(false)
   const copy = EXPORT_COPY[lang] || EXPORT_COPY.en
+
+  // Load Three.js Export Globe chunk only when Export section approaches viewport
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return undefined
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setLoadGlobe(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '350px 0px' },
+    )
+
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -153,12 +174,22 @@ function ExportSection({ lang = 'en', theme = 'dark' }) {
             </div>
           </div>
 
-          {/* Right 7 Cols: Interactive Three.js 3D Golden Globe */}
+          {/* Right 7 Cols: Lazy-Loaded Interactive Three.js 3D Golden Globe */}
           <div
             data-export-reveal
             className="zefa-export-globe-wrap lg:col-span-7"
           >
-            <ExportGlobeCanvas theme={theme} />
+            {loadGlobe ? (
+              <Suspense
+                fallback={
+                  <div className="h-[360px] w-full sm:h-[440px] lg:h-[500px]" aria-hidden="true" />
+                }
+              >
+                <ExportGlobeCanvas theme={theme} />
+              </Suspense>
+            ) : (
+              <div className="h-[360px] w-full sm:h-[440px] lg:h-[500px]" aria-hidden="true" />
+            )}
           </div>
         </div>
 
@@ -184,4 +215,4 @@ function ExportSection({ lang = 'en', theme = 'dark' }) {
   )
 }
 
-export default ExportSection
+export default memo(ExportSection)

@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import aboutPhoto from '../assets/editorial/about-commodities.jpg'
+import aboutPhoto from '../assets/editorial/about-commodities.webp'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -87,22 +87,25 @@ function AboutSection({ lang = 'en' }) {
         },
       )
 
-      if (photoRef.current) {
-        gsap.fromTo(
-          photoRef.current,
-          { yPercent: -6 },
-          {
-            yPercent: 6,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: photoRef.current.parentElement,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: true,
+      const mm = gsap.matchMedia()
+      mm.add('(min-width: 768px)', () => {
+        if (photoRef.current) {
+          gsap.fromTo(
+            photoRef.current,
+            { yPercent: -6 },
+            {
+              yPercent: 6,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: photoRef.current.parentElement,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
             },
-          },
-        )
-      }
+          )
+        }
+      })
     }, sectionRef)
 
     return () => ctx.revert()
@@ -135,8 +138,11 @@ function AboutSection({ lang = 'en' }) {
                 ref={photoRef}
                 src={aboutPhoto}
                 alt={copy.caption}
+                width="1152"
+                height="864"
                 className="zefa-parallax-img h-full w-full object-cover"
                 loading="lazy"
+                decoding="async"
               />
             </div>
             <figcaption className="mt-4 flex items-center justify-between gap-4 text-xs tracking-[0.12em] text-sand/70 uppercase">
@@ -191,4 +197,4 @@ function AboutSection({ lang = 'en' }) {
   )
 }
 
-export default AboutSection
+export default memo(AboutSection)

@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import plantationPhoto from '../assets/editorial/sustainability-plantation.jpg'
-import craftPhoto from '../assets/editorial/sustainability-craft.jpg'
+import plantationPhoto from '../assets/editorial/sustainability-plantation.webp'
+import craftPhoto from '../assets/editorial/sustainability-craft.webp'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -87,39 +87,42 @@ function SustainabilitySection({ lang = 'en' }) {
         },
       )
 
-      if (bannerImgRef.current) {
-        gsap.fromTo(
-          bannerImgRef.current,
-          { yPercent: -9 },
-          {
-            yPercent: 9,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: bannerImgRef.current.parentElement,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: true,
+      const mm = gsap.matchMedia()
+      mm.add('(min-width: 768px)', () => {
+        if (bannerImgRef.current) {
+          gsap.fromTo(
+            bannerImgRef.current,
+            { yPercent: -9 },
+            {
+              yPercent: 9,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: bannerImgRef.current.parentElement,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
             },
-          },
-        )
-      }
+          )
+        }
 
-      if (craftImgRef.current) {
-        gsap.fromTo(
-          craftImgRef.current,
-          { yPercent: -5 },
-          {
-            yPercent: 5,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: craftImgRef.current.parentElement,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: true,
+        if (craftImgRef.current) {
+          gsap.fromTo(
+            craftImgRef.current,
+            { yPercent: -5 },
+            {
+              yPercent: 5,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: craftImgRef.current.parentElement,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
             },
-          },
-        )
-      }
+          )
+        }
+      })
     }, sectionRef)
 
     return () => ctx.revert()
@@ -137,8 +140,11 @@ function SustainabilitySection({ lang = 'en' }) {
           ref={bannerImgRef}
           src={plantationPhoto}
           alt={copy.bannerTitle}
+          width="1344"
+          height="756"
           className="zefa-parallax-img absolute inset-0 h-full w-full object-cover object-center"
           loading="lazy"
+          decoding="async"
         />
         <div className="zefa-cinema-scrim" aria-hidden="true" />
 
@@ -168,8 +174,11 @@ function SustainabilitySection({ lang = 'en' }) {
                 ref={craftImgRef}
                 src={craftPhoto}
                 alt={copy.craftCaption}
+                width="864"
+                height="1152"
                 className="zefa-parallax-img h-full w-full object-cover"
                 loading="lazy"
+                decoding="async"
               />
             </div>
             <figcaption className="mt-4 text-xs tracking-[0.12em] text-sand/70 uppercase">
@@ -208,4 +217,4 @@ function SustainabilitySection({ lang = 'en' }) {
   )
 }
 
-export default SustainabilitySection
+export default memo(SustainabilitySection)

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import gsap from 'gsap'
-import leafElement from '../assets/element/Gemini_Generated_Image_u3r0y5u3r0y5u3r0.png'
+import leafElement from '../assets/element/leaf-dew.webp'
 
 const WHY_COPY = {
   en: {
@@ -144,6 +144,9 @@ function WhyChooseSection({ lang = 'en' }) {
               <img
                 src={leafElement}
                 alt=""
+                width="768"
+                height="768"
+                decoding="async"
                 className="zefa-why-mobile-leaf select-none"
               />
             </div>
@@ -214,6 +217,9 @@ function WhyChooseSection({ lang = 'en' }) {
             <img
               src={leafElement}
               alt=""
+              width="768"
+              height="768"
+              decoding="async"
               className="zefa-why-leaf select-none"
               aria-hidden="true"
             />
@@ -271,4 +277,4 @@ function WhyChooseSection({ lang = 'en' }) {
   )
 }
 
-export default WhyChooseSection
+export default memo(WhyChooseSection)

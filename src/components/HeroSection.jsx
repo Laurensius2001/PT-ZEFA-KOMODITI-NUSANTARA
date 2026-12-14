@@ -1,11 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, lazy, memo, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import HeroCanvas from './HeroCanvas'
-import heroBg from '../assets/element/1 (1).jpeg'
-import heroGlobeWave from '../assets/element/1 (1).png'
-import heroCommodities from '../assets/element/1 (2).png'
-import produkCharcoal from '../assets/produk/produk (3).png'
+import heroBg from '../assets/element/hero-bg.webp'
+import heroBgSm from '../assets/element/hero-bg-sm.webp'
+import heroGlobeWave from '../assets/element/hero-globe-wave.webp'
+import heroGlobeWaveSm from '../assets/element/hero-globe-wave-sm.webp'
+import heroCommodities from '../assets/element/hero-commodities.webp'
+import heroCommoditiesSm from '../assets/element/hero-commodities-sm.webp'
+import produkCharcoal from '../assets/produk/produk-3-sm.webp'
+
+const HeroCanvas = lazy(() => import('./HeroCanvas'))
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -38,90 +42,92 @@ function HeroSection({ lang = 'en', theme = 'dark' }) {
   const commoditiesRef = useRef(null)
   const charcoalRef = useRef(null)
   const contentRef = useRef(null)
+  const [mountCanvas, setMountCanvas] = useState(false)
 
   const copy = HERO_COPY[lang] || HERO_COPY.en
 
+  // Defer Three.js particle overlay until after initial LCP paint
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return undefined
+    }
+
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(() => setMountCanvas(true), {
+        timeout: 450,
+      })
+      return () => window.cancelIdleCallback(id)
+    }
+
+    const timer = window.setTimeout(() => setMountCanvas(true), 250)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   useEffect(() => {
     const ctx = gsap.context(() => {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (reducedMotion) return
+
       const introItems = contentRef.current?.querySelectorAll('[data-hero-reveal]')
 
+      // Keep opacity immediately visible for optimal LCP; animate subtle GPU transform only
       if (introItems && introItems.length > 0) {
-        gsap.fromTo(
-          introItems,
-          { y: 26, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.95,
-            stagger: 0.11,
-            ease: 'power3.out',
-            clearProps: 'transform',
-          },
-        )
+        gsap.from(introItems, {
+          y: 18,
+          duration: 0.75,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform',
+        })
       }
 
       if (globeRef.current) {
-        gsap.fromTo(
-          globeRef.current,
-          { opacity: 0, scale: 1.04 },
-          {
-            opacity: 1,
-            scale: 1,
-            duration: 1.35,
-            ease: 'power2.out',
-          },
-        )
-
-        gsap.to(globeRef.current, {
-          y: 44,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-          },
+        gsap.from(globeRef.current, {
+          scale: 1.03,
+          duration: 1.05,
+          ease: 'power2.out',
+          clearProps: 'transform',
         })
       }
 
       if (commoditiesRef.current) {
-        gsap.fromTo(
-          commoditiesRef.current,
-          { opacity: 0, y: 24 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 1.15,
-            delay: 0.2,
-            ease: 'power3.out',
-          },
-        )
-
-        gsap.to(commoditiesRef.current, {
-          y: -26,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-          },
+        gsap.from(commoditiesRef.current, {
+          y: 14,
+          duration: 0.9,
+          ease: 'power3.out',
+          clearProps: 'transform',
         })
       }
 
-      if (charcoalRef.current) {
-        gsap.fromTo(
-          charcoalRef.current,
-          { opacity: 0, x: 24 },
-          {
-            opacity: 0.94,
-            x: 0,
-            duration: 1.2,
-            delay: 0.3,
-            ease: 'power3.out',
-          },
-        )
-      }
+      // Run scrub scroll parallax on desktop only for maximum mobile scroll fluidity
+      const mm = gsap.matchMedia()
+      mm.add('(min-width: 1024px)', () => {
+        if (globeRef.current) {
+          gsap.to(globeRef.current, {
+            y: 44,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          })
+        }
+
+        if (commoditiesRef.current) {
+          gsap.to(commoditiesRef.current, {
+            y: -26,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          })
+        }
+      })
     }, sectionRef)
 
     return () => ctx.revert()
@@ -137,6 +143,11 @@ function HeroSection({ lang = 'en', theme = 'dark' }) {
       <div className="pointer-events-none absolute inset-0 z-0">
         <img
           src={heroBg}
+          srcSet={`${heroBgSm} 960w, ${heroBg} 1920w`}
+          sizes="100vw"
+          width="1920"
+          height="1278"
+          decoding="async"
           alt=""
           className="zefa-hero-bg-img h-full w-full object-cover object-center opacity-85"
           aria-hidden="true"
@@ -144,8 +155,12 @@ function HeroSection({ lang = 'en', theme = 'dark' }) {
         <div className="zefa-hero-bg-vignette absolute inset-0" />
       </div>
 
-      {/* Layer 1: Three.js 3D Golden Dust Particles */}
-      <HeroCanvas theme={theme} />
+      {/* Layer 1: Deferred Three.js 3D Golden Dust Particles */}
+      {mountCanvas && (
+        <Suspense fallback={null}>
+          <HeroCanvas theme={theme} />
+        </Suspense>
+      )}
 
       {/* Layer 2 & 3: Synchronized 2496x1662 Visual Artboard (Globe/Waves + Coffee/Agarwood) */}
       <div className="zefa-hero-stage z-20" aria-hidden="true">
@@ -155,24 +170,36 @@ function HeroSection({ lang = 'en', theme = 'dark' }) {
         {/* Sweeping Golden Silk Wave & Dust Under Coffee Beans (Mobile Only) */}
         <div className="zefa-hero-mobile-wave-wrap md:hidden">
           <img
-            src={heroGlobeWave}
+            src={heroGlobeWaveSm}
+            width="1024"
+            height="682"
+            decoding="async"
             alt=""
             className="zefa-hero-mobile-wave-img select-none"
           />
         </div>
 
         <div className="zefa-hero-artboard">
-          {/* Golden Globe & Sweeping Silk Waves */}
+          {/* Golden Globe & Sweeping Silk Waves (Primary LCP Visual) */}
           <img
             ref={globeRef}
             src={heroGlobeWave}
+            srcSet={`${heroGlobeWaveSm} 1024w, ${heroGlobeWave} 1600w`}
+            sizes="(max-width: 767px) 960px, 100vw"
+            width="1600"
+            height="1065"
+            fetchPriority="high"
+            decoding="sync"
             alt=""
             className="zefa-hero-globe-glow absolute inset-0 h-full w-full object-contain select-none"
           />
 
           {/* Soft Glossy Surface Reflection Below Commodities (Mobile Only) */}
           <img
-            src={heroCommodities}
+            src={heroCommoditiesSm}
+            width="1024"
+            height="682"
+            decoding="async"
             alt=""
             className="zefa-hero-commodities-reflection absolute inset-0 h-full w-full object-contain select-none md:hidden"
           />
@@ -181,6 +208,12 @@ function HeroSection({ lang = 'en', theme = 'dark' }) {
           <img
             ref={commoditiesRef}
             src={heroCommodities}
+            srcSet={`${heroCommoditiesSm} 1024w, ${heroCommodities} 1920w`}
+            sizes="(max-width: 767px) 960px, 100vw"
+            width="1920"
+            height="1278"
+            fetchPriority="high"
+            decoding="sync"
             alt=""
             className="zefa-hero-commodities absolute inset-0 h-full w-full object-contain select-none"
           />
@@ -189,6 +222,9 @@ function HeroSection({ lang = 'en', theme = 'dark' }) {
           <img
             ref={charcoalRef}
             src={produkCharcoal}
+            width="480"
+            height="480"
+            decoding="async"
             alt=""
             className="zefa-hero-charcoal-accent absolute top-[24.5%] right-[-2%] hidden w-[18%] object-contain select-none md:block"
           />
@@ -295,4 +331,4 @@ function HeroSection({ lang = 'en', theme = 'dark' }) {
   )
 }
 
-export default HeroSection
+export default memo(HeroSection)
