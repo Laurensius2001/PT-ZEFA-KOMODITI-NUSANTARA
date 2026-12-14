@@ -251,30 +251,24 @@ body {
   transform-origin: 50% 44.2%;
   opacity: 0.48;
   filter: blur(1.8px) brightness(0.72) contrast(1.05);
-  mask-image: linear-gradient(
-    180deg,
-    transparent 24%,
-    rgba(0, 0, 0, 0.32) 35%,
-    rgba(0, 0, 0, 0.92) 44.5%,
-    transparent 47%
-  );
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent 24%,
-    rgba(0, 0, 0, 0.32) 35%,
-    rgba(0, 0, 0, 0.92) 44.5%,
-    transparent 47%
-  );
+  mask-image: linear-gradient(180deg,
+      transparent 24%,
+      rgba(0, 0, 0, 0.32) 35%,
+      rgba(0, 0, 0, 0.92) 44.5%,
+      transparent 47%);
+  -webkit-mask-image: linear-gradient(180deg,
+      transparent 24%,
+      rgba(0, 0, 0, 0.32) 35%,
+      rgba(0, 0, 0, 0.92) 44.5%,
+      transparent 47%);
   pointer-events: none;
 }
 
 .zefa-hero-mobile-table-sheen {
-  background: radial-gradient(
-    ellipse 95% 48% at 56% 52%,
-    rgba(138, 98, 46, 0.36) 0%,
-    rgba(68, 46, 20, 0.24) 44%,
-    rgba(7, 5, 3, 0) 78%
-  );
+  background: radial-gradient(ellipse 95% 48% at 56% 52%,
+      rgba(138, 98, 46, 0.36) 0%,
+      rgba(68, 46, 20, 0.24) 44%,
+      rgba(7, 5, 3, 0) 78%);
 }
 
 .zefa-hero-mobile-wave-wrap {
@@ -285,20 +279,16 @@ body {
   height: 150px;
   overflow: hidden;
   pointer-events: none;
-  mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.92) 26%,
-    rgba(0, 0, 0, 0.85) 78%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.92) 26%,
-    rgba(0, 0, 0, 0.85) 78%,
-    transparent 100%
-  );
+  mask-image: linear-gradient(180deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.92) 26%,
+      rgba(0, 0, 0, 0.85) 78%,
+      transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.92) 26%,
+      rgba(0, 0, 0, 0.85) 78%,
+      transparent 100%);
 }
 
 .zefa-hero-mobile-wave-img {
@@ -322,13 +312,11 @@ body {
 }
 
 .zefa-hero-bottom-shadow {
-  background: linear-gradient(
-    180deg,
-    rgba(7, 5, 3, 0) 0%,
-    rgba(7, 5, 3, 0) 42%,
-    rgba(7, 5, 3, 0.68) 78%,
-    var(--color-obsidian) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(7, 5, 3, 0) 0%,
+      rgba(7, 5, 3, 0) 42%,
+      rgba(7, 5, 3, 0.68) 78%,
+      var(--color-obsidian) 100%);
 }
 
 .zefa-hero-charcoal-accent {
@@ -385,10 +373,12 @@ body {
     transform: translateY(0);
     opacity: 1;
   }
+
   70% {
     transform: translateY(8px);
     opacity: 0.15;
   }
+
   100% {
     transform: translateY(0);
     opacity: 0;
@@ -400,14 +390,12 @@ body {
    ========================================================================== */
 .zefa-gold-hairline {
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(217, 182, 117, 0.28) 20%,
-    rgba(245, 223, 168, 0.48) 50%,
-    rgba(217, 182, 117, 0.28) 80%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(217, 182, 117, 0.28) 20%,
+      rgba(245, 223, 168, 0.48) 50%,
+      rgba(217, 182, 117, 0.28) 80%,
+      transparent 100%);
 }
 
 .zefa-section-ambient {
@@ -439,11 +427,9 @@ body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(
-    ellipse 85% 65% at 50% 28%,
-    rgba(231, 201, 134, 0.15) 0%,
-    transparent 68%
-  );
+  background: radial-gradient(ellipse 85% 65% at 50% 28%,
+      rgba(231, 201, 134, 0.15) 0%,
+      transparent 68%);
   opacity: 0.65;
   pointer-events: none;
   transition: opacity 0.4s ease;
@@ -473,11 +459,9 @@ body {
   justify-content: center;
   overflow: hidden;
   padding: 2px;
-  background: radial-gradient(
-    circle at 50% 42%,
-    rgba(66, 51, 30, 0.36) 0%,
-    rgba(13, 10, 6, 0.94) 76%
-  );
+  background: radial-gradient(circle at 50% 42%,
+      rgba(66, 51, 30, 0.36) 0%,
+      rgba(13, 10, 6, 0.94) 76%);
 }
 
 @media (min-width: 768px) {
@@ -498,13 +482,11 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(10, 8, 5, 0.06) 0%,
-    rgba(10, 8, 5, 0) 52%,
-    rgba(10, 8, 5, 0.82) 90%,
-    rgba(10, 8, 5, 1) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(10, 8, 5, 0.06) 0%,
+      rgba(10, 8, 5, 0) 52%,
+      rgba(10, 8, 5, 0.82) 90%,
+      rgba(10, 8, 5, 1) 100%);
 }
 
 .zefa-product-img {
@@ -574,87 +556,73 @@ body {
 
 .zefa-why-orb {
   position: relative;
-  min-height: 146px;
+  min-height: 138px;
   display: flex;
   align-items: center;
   overflow: visible;
 }
 
-.zefa-why-arc {
+.zefa-why-desktop-dome {
   position: absolute;
-  left: -24px;
-  top: 0;
-  width: 236px;
-  height: 196px;
+  left: -108px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 224px;
+  height: 224px;
   border-radius: 9999px;
-  background: radial-gradient(
-    ellipse 72% 64% at 42% 38%,
-    rgba(28, 42, 20, 0.45) 0%,
-    rgba(13, 10, 7, 0.9) 55%,
-    rgba(7, 5, 3, 0) 100%
-  );
-  border: 1.25px solid rgba(235, 202, 132, 0.36);
+  overflow: hidden;
+  background: radial-gradient(circle at 60% 50%, #1d3a14 0%, #091307 78%, #070503 100%);
   box-shadow:
-    0 0 34px rgba(235, 198, 120, 0.16),
-    inset 0 14px 28px rgba(245, 223, 168, 0.1);
-  mask-image: linear-gradient(180deg, #000 0%, #000 48%, transparent 86%);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 48%, transparent 86%);
+    inset -14px 0 28px rgba(0, 0, 0, 0.45),
+    0 0 32px rgba(20, 40, 14, 0.38);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 72%, transparent 94%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 72%, transparent 94%);
   pointer-events: none;
 }
 
-.zefa-why-arc-glow {
+.zefa-why-desktop-leaf {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 48%;
+  transform: scale(1.42) rotate(14deg);
+  filter: brightness(0.95) contrast(1.08) saturate(1.1);
+}
+
+.zefa-why-desktop-arc {
   position: absolute;
-  left: -24px;
-  top: 0;
-  width: 236px;
-  height: 196px;
+  left: -116px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 248px;
+  height: 248px;
   border-radius: 9999px;
-  padding: 2px;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 244, 206, 0.92) 0%,
-    rgba(217, 178, 104, 0.45) 35%,
-    transparent 62%
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  filter: drop-shadow(0 0 12px rgba(245, 214, 146, 0.58));
-  pointer-events: none;
-}
-
-.zefa-why-leaf {
-  position: absolute;
-  left: -26px;
-  top: 6px;
-  width: 152px;
-  height: 152px;
-  object-fit: contain;
-  transform: rotate(-8deg);
-  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.85)) brightness(0.95) contrast(1.06);
-  mask-image: linear-gradient(180deg, #000 0%, #000 76%, transparent 99%);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 76%, transparent 99%);
+  border: 1.5px solid rgba(235, 202, 132, 0.55);
+  box-shadow: 0 0 28px rgba(240, 204, 126, 0.28);
+  mask-image:
+    linear-gradient(90deg, transparent 0%, transparent 44%, #000 66%, #000 100%),
+    linear-gradient(180deg, transparent 0%, #000 18%, #000 74%, transparent 92%);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, transparent 44%, #000 66%, #000 100%),
+    linear-gradient(180deg, transparent 0%, #000 18%, #000 74%, transparent 92%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
   pointer-events: none;
 }
 
 /* Mobile-only Why Choose ZEFA Side Leaf Crescent Dome */
 .zefa-why-mobile-visual {
   position: relative;
-  min-height: 265px;
+  min-height: 295px;
   overflow: visible;
 }
 
 .zefa-why-mobile-dome {
   position: absolute;
-  left: -136px;
-  top: 6px;
-  width: 248px;
-  height: 248px;
+  left: -156px;
+  top: -10px;
+  width: 315px;
+  height: 315px;
   border-radius: 9999px;
   overflow: hidden;
   background: radial-gradient(circle at 60% 50%, #1d3a14 0%, #091307 78%, #070503 100%);
@@ -675,27 +643,23 @@ body {
 
 .zefa-why-mobile-arc {
   position: absolute;
-  left: -140px;
-  top: -6px;
-  width: 272px;
-  height: 272px;
+  left: -162px;
+  top: -25px;
+  width: 345px;
+  height: 345px;
   border-radius: 9999px;
   border: 1.5px solid rgba(235, 202, 132, 0.55);
   box-shadow: 0 0 26px rgba(240, 204, 126, 0.28);
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    transparent 52%,
-    #000 72%,
-    #000 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    transparent 52%,
-    #000 72%,
-    #000 100%
-  );
+  mask-image: linear-gradient(90deg,
+      transparent 0%,
+      transparent 52%,
+      #000 72%,
+      #000 100%);
+  -webkit-mask-image: linear-gradient(90deg,
+      transparent 0%,
+      transparent 52%,
+      #000 72%,
+      #000 100%);
   pointer-events: none;
 }
 
@@ -758,13 +722,11 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(8, 7, 5, 0.25) 0%,
-    rgba(8, 7, 5, 0) 35%,
-    rgba(8, 7, 5, 0.72) 84%,
-    rgba(8, 7, 5, 0.96) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(8, 7, 5, 0.25) 0%,
+      rgba(8, 7, 5, 0) 35%,
+      rgba(8, 7, 5, 0.72) 84%,
+      rgba(8, 7, 5, 0.96) 100%);
 }
 
 .zefa-catalog-specimen {
@@ -808,6 +770,65 @@ body {
   color: var(--color-gold-champagne);
 }
 
+/* Mobile-only Collapsible Accordion for Product Catalog (< lg) */
+.zefa-catalog-mobile-item {
+  border-top: 1px solid rgba(217, 182, 117, 0.16);
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    border-radius 0.35s ease,
+    margin 0.35s ease,
+    padding 0.35s ease;
+}
+
+.zefa-catalog-mobile-item:last-child {
+  border-bottom: 1px solid rgba(217, 182, 117, 0.16);
+}
+
+.zefa-catalog-mobile-item--open {
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid rgba(217, 182, 117, 0.34);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgba(20, 16, 11, 0.96) 0%, rgba(11, 9, 6, 0.98) 100%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+}
+
+.zefa-catalog-mobile-item--open+.zefa-catalog-mobile-item {
+  border-top-color: rgba(217, 182, 117, 0.16);
+}
+
+.zefa-catalog-mobile-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zefa-catalog-mobile-item--open .zefa-catalog-mobile-collapse {
+  grid-template-rows: 1fr;
+}
+
+.zefa-catalog-mobile-stage {
+  background: radial-gradient(ellipse 78% 68% at 50% 45%,
+      rgba(72, 54, 30, 0.38) 0%,
+      rgba(12, 10, 7, 0.96) 76%);
+  border: 1px solid rgba(217, 182, 117, 0.14);
+}
+
+.zefa-catalog-mobile-specs {
+  border: 1px solid rgba(217, 182, 117, 0.2);
+  background: rgba(14, 11, 7, 0.65);
+}
+
+.zefa-catalog-mobile-arrow {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+}
+
+.zefa-catalog-mobile-item--open .zefa-catalog-mobile-arrow {
+  transform: rotate(90deg);
+  color: var(--color-gold-champagne);
+}
+
 /* ==========================================================================
    Section B: About Us Editorial Split (#about)
    ========================================================================== */
@@ -823,12 +844,10 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(8, 7, 5, 0.12) 0%,
-    rgba(8, 7, 5, 0) 45%,
-    rgba(8, 7, 5, 0.55) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(8, 7, 5, 0.12) 0%,
+      rgba(8, 7, 5, 0) 45%,
+      rgba(8, 7, 5, 0.55) 100%);
 }
 
 .zefa-parallax-img {
@@ -842,17 +861,15 @@ body {
 .zefa-cinema-banner {
   position: relative;
   overflow: hidden;
-  border-top: 1px solid rgba(217, 182, 117, 0.14);
-  border-bottom: 1px solid rgba(217, 182, 117, 0.14);
 }
 
 .zefa-cinema-scrim {
   position: absolute;
-  inset: 0;
+  inset: -2px;
   pointer-events: none;
   background:
     linear-gradient(180deg, #080705 0%, rgba(8, 7, 5, 0.28) 24%, rgba(8, 7, 5, 0.36) 72%, #080705 100%),
-    linear-gradient(90deg, rgba(8, 7, 5, 0.78) 0%, rgba(8, 7, 5, 0.25) 55%, rgba(8, 7, 5, 0.48) 100%);
+    linear-gradient(90deg, rgba(8, 7, 5, 0.78) 0%, rgba(8, 7, 5, 0.25) 55%, rgba(8, 7, 5, 0.55) 100%);
 }
 
 /* ==========================================================================
@@ -860,12 +877,10 @@ body {
    ========================================================================== */
 .zefa-export-globe-wrap {
   position: relative;
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(217, 178, 102, 0.12) 0%,
-    rgba(130, 98, 44, 0.04) 42%,
-    rgba(8, 7, 5, 0) 70%
-  );
+  background: radial-gradient(circle at 50% 50%,
+      rgba(217, 178, 102, 0.12) 0%,
+      rgba(130, 98, 44, 0.04) 42%,
+      rgba(8, 7, 5, 0) 70%);
 }
 
 .zefa-export-step {
@@ -1017,12 +1032,10 @@ body {
 }
 
 :root[data-theme="light"] .zefa-hero-left-shield {
-  background: linear-gradient(
-    90deg,
-    rgba(247, 243, 235, 0.88) 0%,
-    rgba(247, 243, 235, 0.48) 55%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(247, 243, 235, 0.88) 0%,
+      rgba(247, 243, 235, 0.48) 55%,
+      transparent 100%);
 }
 
 :root[data-theme="light"] .zefa-hero-globe-glow {
@@ -1043,22 +1056,18 @@ body {
 }
 
 :root[data-theme="light"] .zefa-hero-mobile-table-sheen {
-  background: radial-gradient(
-    ellipse 95% 48% at 56% 52%,
-    rgba(184, 140, 68, 0.24) 0%,
-    rgba(220, 196, 152, 0.18) 46%,
-    rgba(247, 243, 235, 0) 78%
-  );
+  background: radial-gradient(ellipse 95% 48% at 56% 52%,
+      rgba(184, 140, 68, 0.24) 0%,
+      rgba(220, 196, 152, 0.18) 46%,
+      rgba(247, 243, 235, 0) 78%);
 }
 
 :root[data-theme="light"] .zefa-hero-bottom-shadow {
-  background: linear-gradient(
-    180deg,
-    rgba(247, 243, 235, 0) 0%,
-    rgba(247, 243, 235, 0) 45%,
-    rgba(247, 243, 235, 0.72) 80%,
-    #f7f3eb 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(247, 243, 235, 0) 0%,
+      rgba(247, 243, 235, 0) 45%,
+      rgba(247, 243, 235, 0.72) 80%,
+      #f7f3eb 100%);
 }
 
 :root[data-theme="light"] .zefa-hero-title-bright {
@@ -1119,21 +1128,17 @@ body {
 }
 
 :root[data-theme="light"] .zefa-product-media {
-  background: radial-gradient(
-    circle at 50% 44%,
-    #ffffff 0%,
-    #efe6d6 80%
-  );
+  background: radial-gradient(circle at 50% 44%,
+      #ffffff 0%,
+      #efe6d6 80%);
 }
 
 :root[data-theme="light"] .zefa-product-media-fade {
-  background: linear-gradient(
-    180deg,
-    rgba(246, 239, 226, 0) 0%,
-    rgba(246, 239, 226, 0) 58%,
-    rgba(246, 239, 226, 0.84) 92%,
-    #f6efe2 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(246, 239, 226, 0) 0%,
+      rgba(246, 239, 226, 0) 58%,
+      rgba(246, 239, 226, 0.84) 92%,
+      #f6efe2 100%);
 }
 
 :root[data-theme="light"] .zefa-product-img {
@@ -1152,26 +1157,13 @@ body {
   box-shadow: 0 14px 30px rgba(42, 30, 12, 0.12);
 }
 
-:root[data-theme="light"] .zefa-why-arc {
-  background: radial-gradient(
-    ellipse 72% 64% at 42% 38%,
-    rgba(196, 214, 180, 0.45) 0%,
-    rgba(245, 238, 224, 0.92) 58%,
-    rgba(247, 243, 235, 0) 100%
-  );
-  border-color: rgba(154, 118, 56, 0.42);
-  box-shadow: 0 0 28px rgba(154, 118, 56, 0.16);
-}
-
-:root[data-theme="light"] .zefa-why-leaf {
-  filter: drop-shadow(0 10px 18px rgba(32, 24, 10, 0.24));
-}
-
+:root[data-theme="light"] .zefa-why-desktop-dome,
 :root[data-theme="light"] .zefa-why-mobile-dome {
   background: radial-gradient(circle at 60% 50%, #244a18 0%, #152b0e 78%, #0e1e09 100%);
   box-shadow: 0 8px 24px rgba(32, 24, 10, 0.18);
 }
 
+:root[data-theme="light"] .zefa-why-desktop-arc,
 :root[data-theme="light"] .zefa-why-mobile-arc {
   border-color: rgba(150, 106, 34, 0.52);
   box-shadow: 0 0 20px rgba(182, 137, 60, 0.2);
@@ -1187,13 +1179,11 @@ body {
 }
 
 :root[data-theme="light"] .zefa-catalog-stage-vignette {
-  background: linear-gradient(
-    180deg,
-    rgba(247, 243, 235, 0.14) 0%,
-    rgba(247, 243, 235, 0) 35%,
-    rgba(243, 235, 220, 0.78) 80%,
-    rgba(243, 235, 220, 0.96) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(247, 243, 235, 0.14) 0%,
+      rgba(247, 243, 235, 0) 35%,
+      rgba(243, 235, 220, 0.78) 80%,
+      rgba(243, 235, 220, 0.96) 100%);
 }
 
 :root[data-theme="light"] .zefa-catalog-specimen {
@@ -1214,6 +1204,30 @@ body {
   border-top-color: rgba(150, 106, 34, 0.45);
 }
 
+:root[data-theme="light"] .zefa-catalog-mobile-item {
+  border-top-color: rgba(154, 118, 56, 0.2);
+}
+
+:root[data-theme="light"] .zefa-catalog-mobile-item:last-child {
+  border-bottom-color: rgba(154, 118, 56, 0.2);
+}
+
+:root[data-theme="light"] .zefa-catalog-mobile-item--open {
+  border-color: rgba(150, 106, 34, 0.42);
+  background: linear-gradient(180deg, #ffffff 0%, #f5eee0 100%);
+  box-shadow: 0 12px 28px rgba(42, 30, 12, 0.09);
+}
+
+:root[data-theme="light"] .zefa-catalog-mobile-stage {
+  background: radial-gradient(ellipse 78% 68% at 50% 45%, #ffffff 0%, #efe6d5 78%);
+  border-color: rgba(154, 118, 56, 0.22);
+}
+
+:root[data-theme="light"] .zefa-catalog-mobile-specs {
+  border-color: rgba(154, 118, 56, 0.24);
+  background: rgba(255, 253, 248, 0.72);
+}
+
 /* Light Mode About & Editorial Frames */
 :root[data-theme="light"] .zefa-editorial-frame {
   border-color: rgba(154, 118, 56, 0.24);
@@ -1222,12 +1236,10 @@ body {
 }
 
 :root[data-theme="light"] .zefa-editorial-frame::after {
-  background: linear-gradient(
-    180deg,
-    rgba(24, 18, 10, 0.06) 0%,
-    rgba(24, 18, 10, 0) 50%,
-    rgba(24, 18, 10, 0.22) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(24, 18, 10, 0.06) 0%,
+      rgba(24, 18, 10, 0) 50%,
+      rgba(24, 18, 10, 0.22) 100%);
 }
 
 /* Light Mode Sustainability Cinematic Banner (Keep high-contrast bright text over photography) */
@@ -1252,12 +1264,10 @@ body {
 
 /* Light Mode Export Globe Aura */
 :root[data-theme="light"] .zefa-export-globe-wrap {
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(196, 152, 74, 0.16) 0%,
-    rgba(196, 152, 74, 0.05) 45%,
-    rgba(247, 243, 235, 0) 72%
-  );
+  background: radial-gradient(circle at 50% 50%,
+      rgba(196, 152, 74, 0.16) 0%,
+      rgba(196, 152, 74, 0.05) 45%,
+      rgba(247, 243, 235, 0) 72%);
 }
 
 /* Light Mode Contact Inputs */
@@ -1287,4 +1297,69 @@ body {
 
 :root[data-theme="light"] .zefa-world-dots {
   opacity: 0.42;
+}
+
+
+/* ==========================================================================
+   Preloader Overlay (Centered White Background)
+   ========================================================================== */
+.zefa-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+}
+
+.zefa-preloader--hiding {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.zefa-preloader-logo {
+  width: 132px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(24, 16, 6, 0.14));
+  animation: zefa-preloader-pulse 1.8s ease-in-out infinite;
+}
+
+.zefa-preloader-track {
+  width: 170px;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: rgba(182, 137, 60, 0.2);
+  overflow: hidden;
+}
+
+.zefa-preloader-bar {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #b6893c 0%, #e4be70 60%, #9d7128 100%);
+  will-change: width;
+}
+
+.zefa-preloader-caption {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #7b6036;
+}
+
+@keyframes zefa-preloader-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 0.88;
+  }
 }

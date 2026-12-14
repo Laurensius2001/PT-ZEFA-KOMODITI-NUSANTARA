@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import Navbar from './components/Navbar'
+import Preloader from './components/Preloader'
 import HeroSection from './components/HeroSection'
 import ProductsSection from './components/ProductsSection'
 import WhyChooseSection from './components/WhyChooseSection'
@@ -103,6 +104,7 @@ function App() {
 
   return (
     <div className="zefa-app-shell min-h-screen w-full bg-obsidian text-cream">
+      <Preloader />
       <Navbar
         lang={lang}
         onToggleLang={handleToggleLang}

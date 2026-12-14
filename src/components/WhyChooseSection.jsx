@@ -130,14 +130,14 @@ function WhyChooseSection({ lang = 'en' }) {
     <section
       id="why-zefa"
       ref={sectionRef}
-      className="relative overflow-x-clip pt-1 pb-8 sm:pt-1 sm:pb-9 lg:-mt-1 lg:pt-1 lg:pb-9"
+      className="relative overflow-x-clip pt-16 pb-16 sm:pt-16 sm:pb-16 lg:mt-0 lg:pt-4 lg:pb-8"
     >
       <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-8 lg:px-10">
         {/* Mobile Layout (< lg): Left Dew-Leaf Semicircle Dome + Right Heading & Stacked Compact Cards */}
-        <div className="grid grid-cols-12 items-center gap-2 pt-3 lg:hidden">
+        <div className="grid grid-cols-12 items-center gap-3 lg:hidden">
           <div
             data-why-item
-            className="zefa-why-mobile-visual col-span-4"
+            className="zefa-why-mobile-visual z-0 col-span-4"
             aria-hidden="true"
           >
             <div className="zefa-why-mobile-dome">
@@ -153,32 +153,14 @@ function WhyChooseSection({ lang = 'en' }) {
             <div className="zefa-why-mobile-arc" />
           </div>
 
-          <div className="col-span-8">
-            <div data-why-item className="mb-3 flex items-start justify-between gap-2">
-              <div>
-                <p className="font-serif text-[1.3rem] leading-[1.15] font-medium text-cream">
-                  {copy.prefix}
-                </p>
-                <p className="font-serif text-[1.75rem] leading-[1.05] font-semibold tracking-[0.06em] text-gold-champagne">
-                  {copy.brand}
-                </p>
-              </div>
-
-              <a
-                href="#contact"
-                className="zefa-circle-btn mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                aria-label="Learn more about ZEFA"
-              >
-                <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path
-                    d="M3.5 8h9m0 0L9 4.5M12.5 8L9 11.5"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </a>
+          <div className="relative z-10 col-span-8">
+            <div data-why-item className="mb-3">
+              <p className="font-serif text-[1.3rem] leading-[1.15] font-medium text-cream">
+                {copy.prefix}
+              </p>
+              <p className="font-serif text-[1.75rem] leading-[1.05] font-semibold tracking-[0.06em] text-gold-champagne">
+                {copy.brand}
+              </p>
             </div>
 
             <div className="space-y-2.5">
@@ -205,52 +187,37 @@ function WhyChooseSection({ lang = 'en' }) {
           </div>
         </div>
 
-        {/* Desktop Layout (>= lg): Unchanged */}
+        {/* Desktop Layout (>= lg): Large Left Leaf Dome + 3 Feature Cards overlapping cleanly on top */}
         <div className="hidden lg:flex lg:flex-row lg:items-center lg:gap-7">
-          {/* Left Circular Golden-Arc Leaf Visual (matches mockup) */}
+          {/* Left Circular Golden-Arc Leaf Visual (same lush style as mobile, larger) */}
           <div
             data-why-item
-            className="zefa-why-orb shrink-0 lg:w-[260px] xl:w-[295px]"
+            className="zefa-why-orb z-0 shrink-0 lg:w-[270px] xl:w-[305px]"
           >
-            <div className="zefa-why-arc" aria-hidden="true" />
-            <div className="zefa-why-arc-glow" aria-hidden="true" />
-            <img
-              src={leafElement}
-              alt=""
-              width="768"
-              height="768"
-              decoding="async"
-              className="zefa-why-leaf select-none"
-              aria-hidden="true"
-            />
+            <div className="zefa-why-desktop-dome" aria-hidden="true">
+              <img
+                src={leafElement}
+                alt=""
+                width="768"
+                height="768"
+                decoding="async"
+                className="zefa-why-desktop-leaf select-none"
+              />
+            </div>
+            <div className="zefa-why-desktop-arc" aria-hidden="true" />
 
-            <div className="relative z-10 pl-[118px] sm:pl-[126px]">
-              <p className="font-serif text-[1.4rem] leading-[1.15] font-medium text-cream xl:text-[1.6rem]">
+            <div className="relative z-10 pl-[136px] xl:pl-[148px]">
+              <p className="font-serif text-[1.45rem] leading-[1.15] font-medium text-cream xl:text-[1.65rem]">
                 {copy.prefix}
               </p>
-              <p className="font-serif text-[2rem] leading-[1.05] font-semibold tracking-[0.06em] text-gold-champagne xl:text-[2.25rem]">
+              <p className="font-serif text-[2.1rem] leading-[1.05] font-semibold tracking-[0.06em] text-gold-champagne xl:text-[2.35rem]">
                 {copy.brand}
               </p>
-              <a
-                href="#contact"
-                className="zefa-circle-btn mt-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full"
-                aria-label="Learn more about ZEFA"
-              >
-                <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path
-                    d="M3.5 8h9m0 0L9 4.5M12.5 8L9 11.5"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </a>
             </div>
           </div>
 
-          {/* Right 3 Value Proposition Cards */}
-          <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-3">
+          {/* Right 3 Value Proposition Cards (layered cleanly above leaf arc) */}
+          <div className="relative z-10 grid flex-1 grid-cols-1 gap-4 md:grid-cols-3">
             {copy.features.map((feature) => (
               <div
                 key={feature.id}

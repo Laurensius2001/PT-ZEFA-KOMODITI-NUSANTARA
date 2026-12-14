@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import produkPke from '../assets/produk/produk-1.webp'
@@ -226,6 +226,7 @@ function ProductCatalogSection({
 }) {
   const sectionRef = useRef(null)
   const onActiveChangeRef = useRef(onActiveProductChange)
+  const [closedForId, setClosedForId] = useState(null)
 
   useEffect(() => {
     onActiveChangeRef.current = onActiveProductChange
@@ -281,11 +282,21 @@ function ProductCatalogSection({
     }
   }
 
+  const handleMobileToggle = (productId) => {
+    const isCurrentlyOpen = activeProduct.id === productId && closedForId !== productId
+    if (isCurrentlyOpen) {
+      setClosedForId(productId)
+    } else {
+      setClosedForId(null)
+      onActiveProductChange?.(productId)
+    }
+  }
+
   return (
     <section
       id="products"
       ref={sectionRef}
-      className="zefa-editorial-section border-t border-gold-primary/12 py-20 sm:py-24 lg:py-28"
+      className="zefa-editorial-section border-t border-gold-primary/12 pt-12 pb-20 sm:pt-16 sm:pb-24 lg:py-28"
     >
       <div className="mx-auto w-full max-w-[1680px] px-6 sm:px-8 lg:px-10">
         {/* Asymmetric Editorial Split: Sticky Left (Header + Visual Stage) & Scrolling Right (01–05) */}
@@ -373,9 +384,128 @@ function ProductCatalogSection({
             </div>
           </div>
 
-          {/* Right Scrolling Editorial Index List (01–05) */}
+          {/* Right Column: Mobile Collapsible Accordion (< lg) & Desktop Scrolling List (>= lg) */}
           <div data-catalog-reveal className="lg:col-span-6 lg:pt-4">
-            <div>
+            {/* Mobile Collapsible Accordion (< lg) */}
+            <div className="lg:hidden">
+              {copy.items.map((product) => {
+                const isOpen =
+                  product.id === activeProduct.id && closedForId !== product.id
+                return (
+                  <article
+                    key={product.id}
+                    className={`zefa-catalog-mobile-item ${
+                      isOpen ? 'zefa-catalog-mobile-item--open px-4 py-4' : 'px-1 py-4'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleMobileToggle(product.id)}
+                      aria-expanded={isOpen}
+                      className="flex w-full cursor-pointer items-start justify-between gap-4 text-left"
+                    >
+                      <div className="flex items-baseline gap-4">
+                        <span
+                          className={`font-serif text-lg transition-colors ${
+                            isOpen ? 'text-gold-champagne' : 'text-gold-muted'
+                          }`}
+                        >
+                          {product.code}
+                        </span>
+                        <div>
+                          <p className="text-[10px] tracking-[0.18em] text-gold-antique uppercase">
+                            {product.category}
+                          </p>
+                          <h3
+                            className={`mt-1 font-serif text-xl leading-snug font-normal transition-colors ${
+                              isOpen ? 'text-gold-champagne' : 'text-cream'
+                            }`}
+                          >
+                            {product.name}
+                          </h3>
+                        </div>
+                      </div>
+
+                      <svg
+                        className="zefa-catalog-mobile-arrow mt-2 h-4 w-4 shrink-0 text-gold-antique"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M4 10h12m0 0-4.5-4.5M16 10l-4.5 4.5"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+
+                    {/* Smooth Collapsible Body (only expanded item shows photo, desc, specs & CTA) */}
+                    <div className="zefa-catalog-mobile-collapse">
+                      <div className="overflow-hidden">
+                        <div className="pt-4">
+                          {/* Studio Image Box */}
+                          <div className="zefa-catalog-mobile-stage flex h-48 items-center justify-center overflow-hidden rounded-xl p-4">
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                              width="1024"
+                              height="1024"
+                              loading="lazy"
+                              decoding="async"
+                              className={
+                                product.isPkm
+                                  ? 'zefa-catalog-specimen--pkm h-full w-full object-cover object-center'
+                                  : 'max-h-[90%] max-w-[90%] object-contain'
+                              }
+                            />
+                          </div>
+
+                          {/* Description */}
+                          <div className="mt-4 space-y-2.5 text-[13px] leading-[1.7] font-light text-sand/90">
+                            <p>{product.summary}</p>
+                            <p className="text-sand/75">{product.details}</p>
+                          </div>
+
+                          {/* Spec Key-Value Box */}
+                          <dl className="zefa-catalog-mobile-specs mt-4 divide-y divide-gold-primary/15 rounded-xl px-4">
+                            <div className="grid grid-cols-12 items-baseline gap-2 py-3 text-xs">
+                              <dt className="col-span-5 text-[10px] tracking-[0.14em] text-gold-antique uppercase">
+                                &bull; {copy.specLabels.form}
+                              </dt>
+                              <dd className="col-span-7 text-cream/90">
+                                {product.specs.form}
+                              </dd>
+                            </div>
+                            <div className="grid grid-cols-12 items-baseline gap-2 py-3 text-xs">
+                              <dt className="col-span-5 text-[10px] tracking-[0.14em] text-gold-antique uppercase">
+                                &bull; {copy.specLabels.application}
+                              </dt>
+                              <dd className="col-span-7 text-cream/90">
+                                {product.specs.application}
+                              </dd>
+                            </div>
+                            <div className="grid grid-cols-12 items-baseline gap-2 py-3 text-xs">
+                              <dt className="col-span-5 text-[10px] tracking-[0.14em] text-gold-antique uppercase">
+                                &bull; {copy.specLabels.handling}
+                              </dt>
+                              <dd className="col-span-7 text-cream/90">
+                                {product.specs.handling}
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+
+            {/* Desktop Scrolling Editorial Index List (>= lg — Unchanged) */}
+            <div className="hidden lg:block">
               {copy.items.map((product) => {
                 const isSelected = product.id === activeProduct.id
                 return (
@@ -384,14 +514,14 @@ function ProductCatalogSection({
                     data-catalog-row-id={product.id}
                     onMouseEnter={() => onActiveProductChange?.(product.id)}
                     onClick={() => onActiveProductChange?.(product.id)}
-                    className={`zefa-catalog-row cursor-pointer px-4 py-9 sm:px-6 sm:py-11 lg:py-12 ${
+                    className={`zefa-catalog-row cursor-pointer px-6 py-12 ${
                       isSelected ? 'zefa-catalog-row--active' : ''
                     }`}
                   >
                     <div className="flex items-start justify-between gap-6">
-                      <div className="flex items-baseline gap-5 sm:gap-7">
+                      <div className="flex items-baseline gap-7">
                         <span
-                          className={`font-serif text-xl transition-colors sm:text-2xl ${
+                          className={`font-serif text-2xl transition-colors ${
                             isSelected ? 'text-gold-champagne' : 'text-gold-muted'
                           }`}
                         >
@@ -402,7 +532,7 @@ function ProductCatalogSection({
                             {product.category}
                           </p>
                           <h3
-                            className={`mt-1.5 font-serif text-2xl font-normal transition-colors sm:text-[1.95rem] ${
+                            className={`mt-1.5 font-serif text-[1.95rem] font-normal transition-colors ${
                               isSelected ? 'text-gold-champagne' : 'text-cream'
                             }`}
                           >
@@ -427,51 +557,10 @@ function ProductCatalogSection({
                       </svg>
                     </div>
 
-                    {/* Mobile Inline Image Preview */}
-                    <div className="mt-5 overflow-hidden border border-gold-primary/15 bg-obsidian-soft lg:hidden">
-                      <div className="relative flex h-56 items-center justify-center p-4">
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          width="1024"
-                          height="1024"
-                          className={
-                            product.isPkm
-                              ? 'zefa-catalog-specimen--pkm h-full w-full object-cover object-center'
-                              : 'max-h-full max-w-full object-contain'
-                          }
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mt-4 pl-0 sm:pl-12">
+                    <div className="mt-4 pl-12">
                       <p className="text-sm leading-[1.75] font-light text-sand/90">
                         {product.summary}
                       </p>
-
-                      {/* Mobile Specs Summary */}
-                      <div className="mt-4 grid grid-cols-1 gap-3 border-t border-gold-primary/12 pt-4 text-xs text-cream/85 sm:grid-cols-3 lg:hidden">
-                        <div>
-                          <span className="block text-[10px] tracking-[0.16em] text-gold-antique uppercase">
-                            {copy.specLabels.form}
-                          </span>
-                          <span className="mt-1 block">{product.specs.form}</span>
-                        </div>
-                        <div>
-                          <span className="block text-[10px] tracking-[0.16em] text-gold-antique uppercase">
-                            {copy.specLabels.application}
-                          </span>
-                          <span className="mt-1 block">{product.specs.application}</span>
-                        </div>
-                        <div>
-                          <span className="block text-[10px] tracking-[0.16em] text-gold-antique uppercase">
-                            {copy.specLabels.handling}
-                          </span>
-                          <span className="mt-1 block">{product.specs.handling}</span>
-                        </div>
-                      </div>
 
                       <div className="mt-5 flex items-center justify-between gap-4">
                         <a

@@ -20,7 +20,6 @@ const CONTACT_COPY = {
     lead: 'Share your commodity requirements, target volume, and destination port. Our team will respond with commercial availability and USD quotation details.',
     infoLabels: {
       location: 'Office Location',
-      email: 'Trade Desk Email',
       phone: 'Direct Telephone',
     },
     locationValue: 'Depok, West Java, Indonesia',
@@ -39,7 +38,7 @@ const CONTACT_COPY = {
       submit: 'Get a Quote',
       successTitle: 'Inquiry prepared for PT ZEFA KOMODITI NUSANTARA',
       successBody:
-        'Thank you. Your quotation request has been recorded. For immediate correspondence, you may also reach us directly at contact@zefakomoditi.com.',
+        'Thank you. Your quotation request has been recorded. For immediate correspondence, you may also reach us directly at +62895637479952.',
       reset: 'Send Another Inquiry',
     },
   },
@@ -49,7 +48,6 @@ const CONTACT_COPY = {
     lead: 'Sampaikan kebutuhan komoditas, estimasi volume, dan pelabuhan tujuan Anda. Tim kami akan merespons dengan ketersediaan pasokan serta penawaran harga USD.',
     infoLabels: {
       location: 'Lokasi Perusahaan',
-      email: 'Email Tim Ekspor',
       phone: 'Telepon Langsung',
     },
     locationValue: 'Depok, Jawa Barat, Indonesia',
@@ -68,7 +66,7 @@ const CONTACT_COPY = {
       submit: 'Minta Penawaran Harga',
       successTitle: 'Permintaan penawaran Anda telah diterima',
       successBody:
-        'Terima kasih telah menghubungi PT ZEFA KOMODITI NUSANTARA. Untuk korespondensi lebih cepat, Anda juga dapat menghubungi langsung ke contact@zefakomoditi.com.',
+        'Terima kasih telah menghubungi PT ZEFA KOMODITI NUSANTARA. Untuk korespondensi lebih cepat, Anda juga dapat menghubungi langsung ke +62895637479952.',
       reset: 'Kirim Permintaan Lain',
     },
   },
@@ -177,28 +175,14 @@ function ContactSection({
 
               <div className="border-b border-gold-primary/14 py-5">
                 <dt className="text-[10.5px] tracking-[0.2em] text-gold-antique uppercase">
-                  {copy.infoLabels.email}
-                </dt>
-                <dd className="mt-1.5">
-                  <a
-                    href="mailto:contact@zefakomoditi.com"
-                    className="zefa-contact-link inline-block text-base font-normal text-cream"
-                  >
-                    contact@zefakomoditi.com
-                  </a>
-                </dd>
-              </div>
-
-              <div className="border-b border-gold-primary/14 py-5">
-                <dt className="text-[10.5px] tracking-[0.2em] text-gold-antique uppercase">
                   {copy.infoLabels.phone}
                 </dt>
                 <dd className="mt-1.5">
                   <a
-                    href="tel:+6281234567890"
+                    href="tel:+62895637479952"
                     className="zefa-contact-link inline-block text-base font-normal text-cream"
                   >
-                    +62 812 3456 7890
+                    +62895637479952
                   </a>
                 </dd>
               </div>

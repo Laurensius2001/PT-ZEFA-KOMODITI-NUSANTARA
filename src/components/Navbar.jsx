@@ -94,7 +94,7 @@ function Navbar({ lang = 'en', onToggleLang, theme = 'dark', onToggleTheme }) {
         scrolled ? 'zefa-navbar--scrolled' : ''
       }`}
     >
-      <div className="mx-auto flex h-[58px] w-full max-w-[1920px] items-center justify-between px-4 sm:px-8 lg:h-[68px] lg:px-12 xl:px-16">
+      <div className="relative mx-auto flex h-[58px] w-full max-w-[1920px] items-center justify-between px-4 sm:px-8 lg:h-[68px] lg:px-12 xl:px-16">
         {/* Brand Logo */}
         <a
           href="#home"
@@ -113,8 +113,11 @@ function Navbar({ lang = 'en', onToggleLang, theme = 'dark', onToggleTheme }) {
           />
         </a>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-7 lg:flex xl:gap-10" aria-label="Primary">
+        {/* Desktop Navigation — mathematically centered */}
+        <nav
+          className="hidden items-center gap-7 lg:absolute lg:left-1/2 lg:flex lg:-translate-x-1/2 xl:gap-10"
+          aria-label="Primary"
+        >
           {copy.links.map((item) => (
             <a
               key={item.id}

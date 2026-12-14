@@ -81,36 +81,6 @@ function Footer({ lang = 'en' }) {
                   fill="none"
                   aria-hidden="true"
                 >
-                  <rect
-                    x="2.5"
-                    y="4.5"
-                    width="15"
-                    height="11"
-                    rx="2"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                  />
-                  <path
-                    d="m3.5 5.5 6.5 5 6.5-5"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <a
-                  href="mailto:contact@zefakomoditi.com"
-                  className="transition-colors hover:text-gold-champagne"
-                >
-                  contact@zefakomoditi.com
-                </a>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <svg
-                  className="h-4 w-4 shrink-0 text-gold-light"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  aria-hidden="true"
-                >
                   <path
                     d="M4.5 3.5h3l1.3 3.4-1.8 1.4a10 10 0 0 0 4.7 4.7l1.4-1.8 3.4 1.3v3a1.5 1.5 0 0 1-1.6 1.5C8.5 16.5 3.5 11.5 3 5.1a1.5 1.5 0 0 1 1.5-1.6Z"
                     stroke="currentColor"
@@ -119,10 +89,10 @@ function Footer({ lang = 'en' }) {
                   />
                 </svg>
                 <a
-                  href="tel:+6281234567890"
+                  href="tel:+62895637479952"
                   className="transition-colors hover:text-gold-champagne"
                 >
-                  +62 812 3456 7890
+                  +62895637479952
                 </a>
               </li>
             </ul>
