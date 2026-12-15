@@ -4,9 +4,13 @@ import {
   jsonResponse,
   requireAdminSession,
   serializeInquiry,
+  verifySameOrigin,
 } from '../../../_lib/db.js'
 
 export async function onRequestPatch({ request, env, params }) {
+  const originError = verifySameOrigin(request)
+  if (originError) return originError
+
   const { db, errorResponse } = getDbOrError(env)
   if (errorResponse) return errorResponse
 

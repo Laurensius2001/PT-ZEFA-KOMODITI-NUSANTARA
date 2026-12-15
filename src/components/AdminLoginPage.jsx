@@ -67,7 +67,7 @@ function AdminLoginPage({
       }
 
       setIsSubmitting(false)
-      if (err?.status === 503) {
+      if (err?.status === 429 || err?.status === 503 || err?.status === 403) {
         setErrorMsg(err.message)
       } else {
         setErrorMsg(copy.invalidError)

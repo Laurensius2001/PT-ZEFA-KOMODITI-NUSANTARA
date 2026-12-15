@@ -4,9 +4,13 @@ import {
   getDbOrError,
   jsonResponse,
   parseCookie,
+  verifySameOrigin,
 } from '../../_lib/db.js'
 
 export async function onRequestPost({ request, env }) {
+  const originError = verifySameOrigin(request)
+  if (originError) return originError
+
   const { db, errorResponse } = getDbOrError(env)
   if (errorResponse) return errorResponse
 

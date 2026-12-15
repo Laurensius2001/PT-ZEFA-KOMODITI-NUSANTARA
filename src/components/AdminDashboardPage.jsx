@@ -16,6 +16,7 @@ import {
   updateAdminProduct,
   updateAdminSettings,
 } from '../lib/apiClient'
+import { buildInquiryReplyWhatsappUrl } from '../lib/whatsapp'
 import AdminProductFormPage from './AdminProductFormPage'
 
 function NavIcon({ id }) {
@@ -73,15 +74,30 @@ function NavIcon({ id }) {
   )
 }
 
+const TAB_ROUTE_MAP = {
+  overview: '/admin/overview',
+  products: '/admin/products',
+  contact: '/admin/contact',
+  inquiries: '/admin/inquiries',
+}
+
+function resolveTabFromPathname(pathname) {
+  if (pathname === '/admin/products' || pathname.startsWith('/admin/products/')) {
+    return 'products'
+  }
+  if (pathname === '/admin/contact') return 'contact'
+  if (pathname === '/admin/inquiries') return 'inquiries'
+  return 'overview'
+}
+
 function AdminDashboardPage({
   session,
-  pathname = '/admin',
+  pathname = '/admin/overview',
   lang = 'en',
   onToggleLang,
   theme = 'dark',
   onToggleTheme,
   onLogout,
-  onViewWebsite,
   onNavigate,
 }) {
   const t = ADMIN_I18N[lang] || ADMIN_I18N.en
@@ -92,7 +108,7 @@ function AdminDashboardPage({
     { id: 'inquiries', label: t.nav.inquiries },
   ]
 
-  const [activeTab, setActiveTab] = useState('overview')
+  const activeTab = resolveTabFromPathname(pathname)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
@@ -192,12 +208,12 @@ function AdminDashboardPage({
     : null
   const isProductFormPage = isCreateProductRoute || Boolean(editingProduct)
 
-  const showToast = (message) => {
-    setToast(message)
+  const showToast = (message, type = 'success') => {
+    setToast({ id: Date.now(), message, type })
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null)
-    }, 3200)
+    }, 3400)
   }
 
   const activeProductsCount = useMemo(
@@ -242,18 +258,15 @@ function AdminDashboardPage({
   )
 
   const handleOpenCreateProduct = () => {
-    setActiveTab('products')
     onNavigate?.('/admin/products/new')
   }
 
   const handleOpenEditProduct = (product) => {
-    setActiveTab('products')
     onNavigate?.(`/admin/products/edit/${encodeURIComponent(product.id)}`)
   }
 
   const handleCloseProductForm = () => {
-    setActiveTab('products')
-    onNavigate?.('/admin')
+    onNavigate?.('/admin/products')
   }
 
   const handleSaveProduct = async (savedProduct, isEditing) => {
@@ -271,8 +284,7 @@ function AdminDashboardPage({
         setProducts((prev) => [...prev, persisted])
         showToast(t.toasts.productAdded(persisted.shortName))
       }
-      setActiveTab('products')
-      onNavigate?.('/admin')
+      onNavigate?.('/admin/products')
     } catch (err) {
       if (err?.status === 401) {
         onLogout?.()
@@ -288,10 +300,9 @@ function AdminDashboardPage({
           setProducts((prev) => [...prev, savedProduct])
           showToast(t.toasts.productAdded(savedProduct.shortName))
         }
-        setActiveTab('products')
-        onNavigate?.('/admin')
+        onNavigate?.('/admin/products')
       } else {
-        showToast(err?.message || 'Failed to save product.')
+        showToast(err?.message || 'Failed to save product.', 'error')
       }
     } finally {
       setIsSavingProduct(false)
@@ -325,7 +336,7 @@ function AdminDashboardPage({
         setProducts((prev) =>
           prev.map((item) => (item.id === productId ? target : item)),
         )
-        showToast(err?.message || 'Failed to update product status.')
+        showToast(err?.message || 'Failed to update product status.', 'error')
       }
     }
   }
@@ -383,7 +394,7 @@ function AdminDashboardPage({
         showToast(t.toasts.orderUpdated)
       } else {
         setProducts(previousOrder)
-        showToast(err?.message || 'Failed to reorder products.')
+        showToast(err?.message || 'Failed to reorder products.', 'error')
       }
     }
   }
@@ -412,7 +423,7 @@ function AdminDashboardPage({
         showToast(t.toasts.productDeleted(target.shortName))
         setDeleteTarget(null)
       } else {
-        showToast(err?.message || 'Failed to delete product.')
+        showToast(err?.message || 'Failed to delete product.', 'error')
       }
     } finally {
       setIsDeletingProduct(false)
@@ -435,7 +446,7 @@ function AdminDashboardPage({
       if (import.meta.env.DEV && err?.isUnavailable) {
         showToast(t.toasts.contactSaved)
       } else {
-        showToast(err?.message || 'Failed to save contact settings.')
+        showToast(err?.message || 'Failed to save contact settings.', 'error')
       }
     } finally {
       setIsSavingSettings(false)
@@ -465,16 +476,16 @@ function AdminDashboardPage({
         setInquiries((prev) =>
           prev.map((item) => (item.id === inquiryId ? target : item)),
         )
-        showToast(err?.message || 'Failed to update inquiry status.')
+        showToast(err?.message || 'Failed to update inquiry status.', 'error')
       }
     }
   }
 
   const handleSelectTab = (tabId) => {
-    setActiveTab(tabId)
     setMobileSidebarOpen(false)
-    if (pathname !== '/admin') {
-      onNavigate?.('/admin')
+    const targetRoute = TAB_ROUTE_MAP[tabId] || '/admin/overview'
+    if (pathname !== targetRoute) {
+      onNavigate?.(targetRoute)
     }
   }
 
@@ -657,13 +668,14 @@ function AdminDashboardPage({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={onViewWebsite}
+            <a
+              href="/?preview=site"
+              target="_blank"
+              rel="noopener noreferrer"
               className="zefa-admin-ghost-btn cursor-pointer rounded-xl px-3 py-2 text-center text-[11.5px] font-medium"
             >
               {t.nav.viewWeb}
-            </button>
+            </a>
             <button
               type="button"
               onClick={onLogout}
@@ -773,16 +785,15 @@ function AdminDashboardPage({
                     </p>
                   </div>
                   <div className="mt-1.5 space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false)
-                        onViewWebsite?.()
-                      }}
+                    <a
+                      href="/?preview=site"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setProfileMenuOpen(false)}
                       className="zefa-admin-nav-item flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium"
                     >
                       <span>{t.nav.viewPublicSite}</span>
-                    </button>
+                    </a>
                     <button
                       type="button"
                       onClick={() => {
@@ -1356,7 +1367,9 @@ function AdminDashboardPage({
                         {t.overview.primaryContact}
                       </p>
                       <div className="mt-3">
-                        <p className="truncate text-sm font-medium text-cream">{settings.phone}</p>
+                        <p className="truncate text-sm font-medium text-cream">
+                          {settings.whatsapp || settings.phone}
+                        </p>
                         <p className="mt-1 truncate text-xs text-sand/75">
                           {settings.email || t.overview.emailHiddenShort}
                         </p>
@@ -1379,7 +1392,7 @@ function AdminDashboardPage({
                         </div>
                         <button
                           type="button"
-                          onClick={() => setActiveTab('products')}
+                          onClick={() => handleSelectTab('products')}
                           className="cursor-pointer text-xs font-medium text-gold-light hover:text-gold-champagne"
                         >
                           {t.overview.manageAll} &rarr;
@@ -1448,7 +1461,7 @@ function AdminDashboardPage({
                           </h2>
                           <button
                             type="button"
-                            onClick={() => setActiveTab('inquiries')}
+                            onClick={() => handleSelectTab('inquiries')}
                             className="cursor-pointer text-xs font-medium text-gold-light hover:text-gold-champagne"
                           >
                             {t.overview.viewAll} &rarr;
@@ -1462,7 +1475,7 @@ function AdminDashboardPage({
                               type="button"
                               onClick={() => {
                                 setSelectedInquiryId(inq.id)
-                                setActiveTab('inquiries')
+                                handleSelectTab('inquiries')
                               }}
                               className="zefa-admin-subpanel block w-full cursor-pointer rounded-xl p-3.5 text-left transition-colors hover:border-gold-primary/40"
                             >
@@ -1500,7 +1513,7 @@ function AdminDashboardPage({
                           </h2>
                           <button
                             type="button"
-                            onClick={() => setActiveTab('contact')}
+                            onClick={() => handleSelectTab('contact')}
                             className="cursor-pointer text-xs font-medium text-gold-light hover:text-gold-champagne"
                           >
                             {t.overview.editLink} &rarr;
@@ -1509,7 +1522,9 @@ function AdminDashboardPage({
                         <dl className="mt-4 space-y-2.5 text-xs">
                           <div className="flex justify-between gap-4 border-b border-gold-primary/10 pb-2.5">
                             <dt className="text-sand/70">{t.overview.phoneLabel}</dt>
-                            <dd className="font-medium text-cream">{settings.phone}</dd>
+                            <dd className="font-medium text-cream">
+                              {settings.whatsapp || settings.phone}
+                            </dd>
                           </div>
                           <div className="flex justify-between gap-4 border-b border-gold-primary/10 pb-2.5">
                             <dt className="text-sand/70">{t.overview.publicEmailLabel}</dt>
@@ -1544,44 +1559,27 @@ function AdminDashboardPage({
                       <p className="mt-1 text-xs leading-relaxed text-sand/80">{t.contact.lead}</p>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="set-phone"
-                          className="block text-[11px] font-medium tracking-[0.16em] text-gold-antique uppercase"
-                        >
-                          {t.contact.phoneLabel}
-                        </label>
-                        <input
-                          id="set-phone"
-                          type="tel"
-                          value={settings.phone}
-                          onChange={(e) =>
-                            setSettings((prev) => ({ ...prev, phone: e.target.value }))
-                          }
-                          placeholder="+62895637479952"
-                          className="zefa-admin-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
-                        />
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="set-whatsapp"
-                          className="block text-[11px] font-medium tracking-[0.16em] text-gold-antique uppercase"
-                        >
-                          {t.contact.whatsappLabel}
-                        </label>
-                        <input
-                          id="set-whatsapp"
-                          type="tel"
-                          value={settings.whatsapp}
-                          onChange={(e) =>
-                            setSettings((prev) => ({ ...prev, whatsapp: e.target.value }))
-                          }
-                          placeholder="+62895637479952"
-                          className="zefa-admin-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
-                        />
-                      </div>
+                    <div>
+                      <label
+                        htmlFor="set-whatsapp"
+                        className="block text-[11px] font-medium tracking-[0.16em] text-gold-antique uppercase"
+                      >
+                        {t.contact.whatsappLabel}
+                      </label>
+                      <input
+                        id="set-whatsapp"
+                        type="tel"
+                        value={settings.whatsapp || settings.phone || ''}
+                        onChange={(e) =>
+                          setSettings((prev) => ({
+                            ...prev,
+                            whatsapp: e.target.value,
+                            phone: e.target.value,
+                          }))
+                        }
+                        placeholder="+62895637479952"
+                        className="zefa-admin-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
+                      />
                     </div>
 
                     <div>
@@ -1702,7 +1700,9 @@ function AdminDashboardPage({
                           <dt className="text-[10px] tracking-[0.2em] text-gold-antique uppercase">
                             {t.contact.directPhone}
                           </dt>
-                          <dd className="mt-1 text-sm text-cream">{settings.phone || '-'}</dd>
+                          <dd className="mt-1 text-sm text-cream">
+                            {settings.whatsapp || settings.phone || '-'}
+                          </dd>
                         </div>
 
                         {settings.email ? (
@@ -1819,6 +1819,7 @@ function AdminDashboardPage({
                             </h3>
                             <p className="mt-1 text-xs text-sand/85">
                               {selectedInquiry.name} &bull; {selectedInquiry.email}
+                              {selectedInquiry.whatsapp ? ` • ${selectedInquiry.whatsapp}` : ''}
                             </p>
                           </div>
 
@@ -1862,14 +1863,34 @@ function AdminDashboardPage({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 pt-2">
-                          <a
-                            href={`mailto:${selectedInquiry.email}?subject=${encodeURIComponent(
-                              `Quotation Response — ${selectedInquiry.commodity} | PT ZEFA KOMODITI NUSANTARA`,
-                            )}`}
-                            className="zefa-btn-gold inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold"
-                          >
-                            <span>{t.inquiries.replyEmail}</span>
-                          </a>
+                          {selectedInquiry.whatsapp ? (
+                            <a
+                              href={buildInquiryReplyWhatsappUrl({
+                                whatsappNumber: selectedInquiry.whatsapp,
+                                senderName: selectedInquiry.name,
+                                company: selectedInquiry.company,
+                                commodity: selectedInquiry.commodity,
+                                lang,
+                              })}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="zefa-btn-gold inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold"
+                            >
+                              <svg
+                                className="h-3.5 w-3.5 shrink-0"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                aria-hidden="true"
+                              >
+                                <path d="M20.52 3.48A11.82 11.82 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.6 5.96L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.18-3.47-8.42Zm-8.46 18.32h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.85 9.85 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.9 9.87Zm5.43-7.41c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+                              </svg>
+                              <span>{t.inquiries.replyWhatsapp}</span>
+                            </a>
+                          ) : (
+                            <span className="text-xs italic text-sand/65">
+                              {t.inquiries.noWhatsapp}
+                            </span>
+                          )}
                         </div>
                       </div>
                     ) : (
@@ -1925,14 +1946,69 @@ function AdminDashboardPage({
         </div>
       ) : null}
 
-      {/* Toast Notification */}
+      {/* Top-Center Animated Toast Notification */}
       {toast ? (
         <div
+          key={toast.id}
           role="status"
-          className="zefa-admin-toast fixed right-5 bottom-5 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium shadow-xl"
+          aria-live="polite"
+          className={`zefa-admin-toast zefa-admin-toast--${toast.type || 'success'} fixed top-5 left-1/2 z-[95] flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-2xl px-4 py-3 text-xs font-medium shadow-2xl sm:max-w-md sm:px-5`}
         >
-          <span className="h-2 w-2 rounded-full bg-gold-champagne" />
-          <span>{toast}</span>
+          <span
+            className={`zefa-toast-icon-badge zefa-toast-icon-badge--${toast.type || 'success'} inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full`}
+            aria-hidden="true"
+          >
+            {toast.type === 'error' ? (
+              <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none">
+                <path
+                  className="zefa-toast-icon-path"
+                  d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : toast.type === 'warning' || toast.type === 'info' ? (
+              <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none">
+                <path
+                  className="zefa-toast-icon-path"
+                  d="M8 4.2v4.3M8 11.4v.4"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none">
+                <path
+                  className="zefa-toast-icon-path"
+                  d="m3.5 8.4 3 3 6-6.4"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+          </span>
+
+          <span className="leading-snug">{toast.message}</span>
+
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Close notification"
+            className="ml-1 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-65 transition-opacity hover:opacity-100"
+          >
+            <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
         </div>
       ) : null}
     </div>

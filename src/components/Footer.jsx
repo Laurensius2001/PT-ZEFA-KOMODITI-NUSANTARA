@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import logoImg from '../assets/logo.png'
+import { buildDirectWhatsappUrl } from '../lib/whatsapp'
 
 const FOOTER_COPY = {
   en: {
@@ -28,8 +29,8 @@ function Footer({ lang = 'en', settings = null }) {
   const copy = FOOTER_COPY[lang] || FOOTER_COPY.en
   const addressDisplay =
     lang === 'id' ? settings?.addressId || copy.address : settings?.addressEn || copy.address
-  const phoneDisplay = settings?.phone || '+62895637479952'
-  const phoneHref = `tel:${phoneDisplay.replace(/\s+/g, '')}`
+  const phoneDisplay = settings?.whatsapp || settings?.phone || '+62895637479952'
+  const whatsappHref = buildDirectWhatsappUrl(phoneDisplay)
   const emailDisplay = settings?.email?.trim() || ''
 
   return (
@@ -94,7 +95,9 @@ function Footer({ lang = 'en', settings = null }) {
                   />
                 </svg>
                 <a
-                  href={phoneHref}
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="transition-colors hover:text-gold-champagne"
                 >
                   {phoneDisplay}

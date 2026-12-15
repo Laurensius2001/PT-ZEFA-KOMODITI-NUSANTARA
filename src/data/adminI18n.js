@@ -64,7 +64,7 @@ export const ADMIN_I18N = {
       viewAll: 'View All',
       activeContactTitle: 'Active Contact Details',
       editLink: 'Edit',
-      phoneLabel: 'Phone / WA',
+      phoneLabel: 'WhatsApp',
       publicEmailLabel: 'Public Email',
       notShown: 'Not displayed',
       locationLabel: 'Location',
@@ -155,8 +155,7 @@ export const ADMIN_I18N = {
     contact: {
       title: 'Contact & Company Information',
       lead: 'These details appear in the Contact Section and Footer of the public PT ZEFA KOMODITI NUSANTARA website.',
-      phoneLabel: 'Primary Telephone',
-      whatsappLabel: 'Business WhatsApp',
+      whatsappLabel: 'Business WhatsApp Number',
       emailLabel: 'Official Company Email (Optional)',
       emailPlaceholder: 'e.g. sales@zefakomoditi.com (leave blank to hide)',
       emailHint: 'If left blank, the email row is automatically hidden on the public website.',
@@ -169,7 +168,7 @@ export const ADMIN_I18N = {
       previewLead:
         'Preview of how international buyers will see your contact directory in the Contact and Footer sections.',
       officeLocation: 'Office Location',
-      directPhone: 'Direct Telephone',
+      directPhone: 'Business WhatsApp',
       officialEmail: 'Official Email',
       emailHiddenPreview: 'Hidden (email field is empty)',
       corporateNotePrefix:
@@ -188,7 +187,8 @@ export const ADMIN_I18N = {
       commodityLabel: 'Commodity of Interest',
       volumeLabel: 'Estimated Volume & Destination',
       notesLabel: 'Quotation Request Notes',
-      replyEmail: 'Reply via Email',
+      replyWhatsapp: 'Reply via WhatsApp',
+      noWhatsapp: 'No WhatsApp number provided',
       emptySelect: 'Select an inquiry from the list to view full details.',
     },
     deleteModal: {
@@ -274,7 +274,7 @@ export const ADMIN_I18N = {
       viewAll: 'Lihat Semua',
       activeContactTitle: 'Informasi Kontak Aktif',
       editLink: 'Ubah',
-      phoneLabel: 'Telepon / WA',
+      phoneLabel: 'WhatsApp',
       publicEmailLabel: 'Email Publik',
       notShown: 'Belum ditampilkan',
       locationLabel: 'Lokasi',
@@ -366,7 +366,6 @@ export const ADMIN_I18N = {
     contact: {
       title: 'Kontak & Informasi Perusahaan',
       lead: 'Data ini akan tampil pada bagian Contact Section dan Footer website publik PT ZEFA KOMODITI NUSANTARA.',
-      phoneLabel: 'Nomor Telepon Utama',
       whatsappLabel: 'Nomor WhatsApp Bisnis',
       emailLabel: 'Email Resmi Perusahaan (Opsional)',
       emailPlaceholder: 'Contoh: sales@zefakomoditi.com (kosongkan jika disembunyikan)',
@@ -379,9 +378,9 @@ export const ADMIN_I18N = {
       previewTitle: 'Contact & Trade Desk',
       previewLead:
         'Beginilah ringkasan kontak yang akan dilihat oleh calon buyer internasional di bagian Contact & Footer.',
-      officeLocation: 'Office Location',
-      directPhone: 'Direct Telephone',
-      officialEmail: 'Official Email',
+      officeLocation: 'Lokasi Kantor',
+      directPhone: 'WhatsApp Bisnis',
+      officialEmail: 'Email Resmi',
       emailHiddenPreview: 'Disembunyikan (kolom email kosong)',
       corporateNotePrefix:
         'Pastikan nomor telepon, email, dan alamat kantor selalu diperbarui agar calon buyer internasional dapat menghubungi tim Trade Desk ',
@@ -399,7 +398,8 @@ export const ADMIN_I18N = {
       commodityLabel: 'Komoditas Diminati',
       volumeLabel: 'Estimasi Volume & Tujuan',
       notesLabel: 'Catatan Permintaan Penawaran',
-      replyEmail: 'Balas via Email',
+      replyWhatsapp: 'Balas via WhatsApp',
+      noWhatsapp: 'Nomor WhatsApp tidak dicantumkan',
       emptySelect: 'Pilih salah satu permintaan penawaran untuk melihat detailnya.',
     },
     deleteModal: {

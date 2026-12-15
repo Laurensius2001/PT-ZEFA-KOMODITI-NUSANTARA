@@ -65,11 +65,19 @@ CREATE TABLE IF NOT EXISTS inquiries (
   name TEXT NOT NULL,
   company TEXT NOT NULL,
   email TEXT NOT NULL,
+  whatsapp TEXT NOT NULL DEFAULT '',
   commodity TEXT NOT NULL,
   volume TEXT NOT NULL DEFAULT '',
   message TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'new',
   created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+  key TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  first_attempt_at TEXT NOT NULL,
+  locked_until TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_products_sort_order ON products(sort_order ASC);

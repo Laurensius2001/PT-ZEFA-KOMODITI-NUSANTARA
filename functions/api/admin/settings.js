@@ -4,9 +4,13 @@ import {
   jsonResponse,
   requireAdminSession,
   serializeSettings,
+  verifySameOrigin,
 } from '../../_lib/db.js'
 
 export async function onRequestPut({ request, env }) {
+  const originError = verifySameOrigin(request)
+  if (originError) return originError
+
   const { db, errorResponse } = getDbOrError(env)
   if (errorResponse) return errorResponse
 
@@ -19,6 +23,10 @@ export async function onRequestPut({ request, env }) {
     const existing = await db.prepare('SELECT * FROM site_settings WHERE id = 1').first()
     const nowIso = new Date().toISOString()
 
+    const whatsappValue = String(
+      body?.whatsapp ?? body?.phone ?? existing?.whatsapp ?? existing?.phone ?? '+62895637479952',
+    ).trim()
+
     await db
       .prepare(
         `UPDATE site_settings SET
@@ -28,8 +36,8 @@ export async function onRequestPut({ request, env }) {
       )
       .bind(
         String(body?.companyName ?? existing?.company_name ?? 'PT ZEFA KOMODITI NUSANTARA').trim(),
-        String(body?.phone ?? existing?.phone ?? '+62895637479952').trim(),
-        String(body?.whatsapp ?? existing?.whatsapp ?? '+62895637479952').trim(),
+        whatsappValue,
+        whatsappValue,
         String(body?.email ?? existing?.email ?? '').trim(),
         String(body?.addressEn ?? existing?.address_en ?? 'Depok, West Java, Indonesia').trim(),
         String(body?.addressId ?? existing?.address_id ?? 'Depok, Jawa Barat, Indonesia').trim(),

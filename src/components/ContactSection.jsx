@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { submitPublicInquiry } from '../lib/apiClient'
+import { buildDirectWhatsappUrl } from '../lib/whatsapp'
 import CustomSelect from './CustomSelect'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -22,7 +23,7 @@ const CONTACT_COPY = {
     lead: 'Share your commodity requirements, target volume, and destination port. Our team will respond with commercial availability and USD quotation details.',
     infoLabels: {
       location: 'Office Location',
-      phone: 'Direct Telephone',
+      phone: 'Business WhatsApp',
       email: 'Official Email',
     },
     locationValue: 'Depok, West Java, Indonesia',
@@ -33,6 +34,8 @@ const CONTACT_COPY = {
       companyPlaceholder: 'Company name',
       email: 'Business Email',
       emailPlaceholder: 'name@company.com',
+      whatsapp: 'WhatsApp Number',
+      whatsappPlaceholder: '+62 812 3456 7890',
       commodity: 'Commodity of Interest',
       volume: 'Estimated Volume & Destination (Optional)',
       volumePlaceholder: 'e.g. 1x20ft FCL, CIF destination port',
@@ -51,7 +54,7 @@ const CONTACT_COPY = {
     lead: 'Sampaikan kebutuhan komoditas, estimasi volume, dan pelabuhan tujuan Anda. Tim kami akan merespons dengan ketersediaan pasokan serta penawaran harga USD.',
     infoLabels: {
       location: 'Lokasi Perusahaan',
-      phone: 'Telepon Langsung',
+      phone: 'WhatsApp Bisnis',
       email: 'Email Resmi',
     },
     locationValue: 'Depok, Jawa Barat, Indonesia',
@@ -62,6 +65,8 @@ const CONTACT_COPY = {
       companyPlaceholder: 'Nama perusahaan',
       email: 'Email Bisnis',
       emailPlaceholder: 'nama@perusahaan.com',
+      whatsapp: 'Nomor WhatsApp',
+      whatsappPlaceholder: '+62 812 3456 7890',
       commodity: 'Komoditas yang Diminati',
       volume: 'Estimasi Volume & Tujuan (Opsional)',
       volumePlaceholder: 'Contoh: 1x20ft FCL, pelabuhan tujuan',
@@ -86,8 +91,8 @@ function ContactSection({
   const sectionRef = useRef(null)
   const copy = CONTACT_COPY[lang] || CONTACT_COPY.en
 
-  const phoneDisplay = settings?.phone || '+62895637479952'
-  const phoneHref = `tel:${phoneDisplay.replace(/\s+/g, '')}`
+  const phoneDisplay = settings?.whatsapp || settings?.phone || '+62895637479952'
+  const whatsappHref = buildDirectWhatsappUrl(phoneDisplay)
   const emailDisplay = settings?.email?.trim() || ''
   const locationDisplay =
     lang === 'id'
@@ -104,6 +109,7 @@ function ContactSection({
     name: '',
     company: '',
     email: '',
+    whatsapp: '',
     volume: '',
     message: '',
   })
@@ -152,6 +158,7 @@ function ContactSection({
         name: formState.name,
         company: formState.company,
         email: formState.email,
+        whatsapp: formState.whatsapp,
         commodity: selectedCommodity || commodityOptions[0],
         volume: formState.volume,
         message: formState.message,
@@ -170,6 +177,7 @@ function ContactSection({
       name: '',
       company: '',
       email: '',
+      whatsapp: '',
       volume: '',
       message: '',
     })
@@ -216,7 +224,9 @@ function ContactSection({
                 </dt>
                 <dd className="mt-1.5">
                   <a
-                    href={phoneHref}
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="zefa-contact-link inline-block text-base font-normal text-cream"
                   >
                     {phoneDisplay}
@@ -325,6 +335,27 @@ function ContactSection({
 
                   <div>
                     <label
+                      htmlFor="zefa-whatsapp"
+                      className="block text-[11px] tracking-[0.18em] text-gold-antique uppercase"
+                    >
+                      {copy.form.whatsapp}
+                    </label>
+                    <input
+                      id="zefa-whatsapp"
+                      name="whatsapp"
+                      type="tel"
+                      required
+                      value={formState.whatsapp}
+                      onChange={handleChange}
+                      placeholder={copy.form.whatsappPlaceholder}
+                      className="zefa-input-line mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+                  <div>
+                    <label
                       htmlFor="zefa-commodity"
                       className="block text-[11px] tracking-[0.18em] text-gold-antique uppercase"
                     >
@@ -339,24 +370,24 @@ function ContactSection({
                       className="mt-1"
                     />
                   </div>
-                </div>
 
-                <div>
-                  <label
-                    htmlFor="zefa-volume"
-                    className="block text-[11px] tracking-[0.18em] text-gold-antique uppercase"
-                  >
-                    {copy.form.volume}
-                  </label>
-                  <input
-                    id="zefa-volume"
-                    name="volume"
-                    type="text"
-                    value={formState.volume}
-                    onChange={handleChange}
-                    placeholder={copy.form.volumePlaceholder}
-                    className="zefa-input-line mt-1"
-                  />
+                  <div>
+                    <label
+                      htmlFor="zefa-volume"
+                      className="block text-[11px] tracking-[0.18em] text-gold-antique uppercase"
+                    >
+                      {copy.form.volume}
+                    </label>
+                    <input
+                      id="zefa-volume"
+                      name="volume"
+                      type="text"
+                      value={formState.volume}
+                      onChange={handleChange}
+                      placeholder={copy.form.volumePlaceholder}
+                      className="zefa-input-line mt-1"
+                    />
+                  </div>
                 </div>
 
                 <div>

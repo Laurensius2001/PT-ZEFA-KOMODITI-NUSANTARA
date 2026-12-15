@@ -150,6 +150,7 @@ export const INITIAL_INQUIRIES = [
     name: 'Marcus Lindqvist',
     company: 'Nordic AgriFeed AB',
     email: 'm.lindqvist@nordicagrifeed.se',
+    whatsapp: '+46701234567',
     commodity: 'Palm Kernel Expeller / Palm Kernel Meal (PKM)',
     volume: '2x40ft FCL — CIF Rotterdam',
     message:
@@ -162,6 +163,7 @@ export const INITIAL_INQUIRIES = [
     name: 'Tariq Al-Mansoor',
     company: 'Al-Noor Emirates Trading LLC',
     email: 'procurement@alnoortrading.ae',
+    whatsapp: '+971501234567',
     commodity: 'Briket',
     volume: '1x20ft FCL — CIF Jebel Ali',
     message:
@@ -174,6 +176,7 @@ export const INITIAL_INQUIRIES = [
     name: 'Kenji Takahashi',
     company: 'Kobe Botanical Roast Co.',
     email: 'buying@kobebotanical.jp',
+    whatsapp: '+819012345678',
     commodity: 'Greenbeans',
     volume: '5 MT Trial Order — FOB Tanjung Priok',
     message:

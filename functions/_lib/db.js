@@ -2,6 +2,8 @@ const SESSION_COOKIE_NAME = 'zefa_session'
 const SESSION_TTL_SHORT_MS = 24 * 60 * 60 * 1000 // 1 day
 const SESSION_TTL_LONG_MS = 14 * 24 * 60 * 60 * 1000 // 14 days
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 // 2 MB
+const LOGIN_MAX_ATTEMPTS = 5
+const LOGIN_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
 
 const DEFAULT_PRODUCTS_SEED = [
   {
@@ -191,11 +193,18 @@ const SCHEMA_STATEMENTS = [
     name TEXT NOT NULL,
     company TEXT NOT NULL,
     email TEXT NOT NULL,
+    whatsapp TEXT NOT NULL DEFAULT '',
     commodity TEXT NOT NULL,
     volume TEXT NOT NULL DEFAULT '',
     message TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS login_attempts (
+    key TEXT PRIMARY KEY,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    first_attempt_at TEXT NOT NULL,
+    locked_until TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_products_sort_order ON products(sort_order ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_inquiries_created_at ON inquiries(created_at DESC)`,
@@ -264,10 +273,102 @@ export function jsonResponse(payload, status = 200, extraHeaders = {}) {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+      Pragma: 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
       ...extraHeaders,
     },
   })
+}
+
+export function verifySameOrigin(request) {
+  const originHeader = request.headers.get('Origin')
+  const refererHeader = request.headers.get('Referer')
+  const requestOrigin = new URL(request.url).origin
+
+  if (originHeader) {
+    if (originHeader !== requestOrigin) {
+      return jsonResponse({ error: 'Forbidden: cross-origin request rejected.' }, 403)
+    }
+    return null
+  }
+
+  if (refererHeader) {
+    try {
+      if (new URL(refererHeader).origin !== requestOrigin) {
+        return jsonResponse({ error: 'Forbidden: cross-origin referer rejected.' }, 403)
+      }
+    } catch {
+      return jsonResponse({ error: 'Forbidden: invalid referer.' }, 403)
+    }
+  }
+
+  return null
+}
+
+export function getClientIp(request) {
+  return (
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'unknown'
+  )
+}
+
+export async function checkLoginRateLimit(db, key) {
+  const row = await db
+    .prepare('SELECT attempts, first_attempt_at, locked_until FROM login_attempts WHERE key = ?')
+    .bind(key)
+    .first()
+
+  if (!row) return { blocked: false, retryMinutes: 0 }
+
+  const now = Date.now()
+  if (row.locked_until && new Date(row.locked_until).getTime() > now) {
+    const remainingMs = new Date(row.locked_until).getTime() - now
+    return { blocked: true, retryMinutes: Math.max(1, Math.ceil(remainingMs / 60000)) }
+  }
+
+  if (now - new Date(row.first_attempt_at).getTime() > LOGIN_WINDOW_MS) {
+    await db.prepare('DELETE FROM login_attempts WHERE key = ?').bind(key).run()
+    return { blocked: false, retryMinutes: 0 }
+  }
+
+  return { blocked: false, retryMinutes: 0 }
+}
+
+export async function recordFailedLoginAttempt(db, key) {
+  const now = Date.now()
+  const nowIso = new Date(now).toISOString()
+  const row = await db
+    .prepare('SELECT attempts, first_attempt_at FROM login_attempts WHERE key = ?')
+    .bind(key)
+    .first()
+
+  if (!row || now - new Date(row.first_attempt_at).getTime() > LOGIN_WINDOW_MS) {
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO login_attempts (key, attempts, first_attempt_at, locked_until)
+         VALUES (?, 1, ?, NULL)`,
+      )
+      .bind(key, nowIso)
+      .run()
+    return
+  }
+
+  const nextAttempts = Number(row.attempts) + 1
+  const lockedUntil =
+    nextAttempts >= LOGIN_MAX_ATTEMPTS ? new Date(now + LOGIN_WINDOW_MS).toISOString() : null
+
+  await db
+    .prepare('UPDATE login_attempts SET attempts = ?, locked_until = ? WHERE key = ?')
+    .bind(nextAttempts, lockedUntil, key)
+    .run()
+}
+
+export async function clearLoginAttempts(db, key) {
+  await db.prepare('DELETE FROM login_attempts WHERE key = ?').bind(key).run()
 }
 
 export function getDbOrError(env) {
@@ -290,6 +391,15 @@ export async function ensureSchemaAndSeed(db, env) {
   if (bootstrappedInIsolate) return
 
   await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)))
+
+  // Auto-migrate existing live D1 inquiries table to add whatsapp column if missing
+  const inquiryCols = await db.prepare('PRAGMA table_info(inquiries)').all()
+  const hasWhatsappCol = (inquiryCols.results || []).some((col) => col.name === 'whatsapp')
+  if (!hasWhatsappCol) {
+    await db
+      .prepare("ALTER TABLE inquiries ADD COLUMN whatsapp TEXT NOT NULL DEFAULT ''")
+      .run()
+  }
 
   const nowIso = new Date().toISOString()
 
@@ -395,7 +505,7 @@ export function buildSessionCookie(token, request, rememberMe = true) {
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    'SameSite=Strict',
     `Max-Age=${maxAge}`,
   ]
   if (isHttps) parts.push('Secure')
@@ -408,7 +518,7 @@ export function buildClearSessionCookie(request) {
     `${SESSION_COOKIE_NAME}=`,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    'SameSite=Strict',
     'Max-Age=0',
   ]
   if (isHttps) parts.push('Secure')
@@ -541,6 +651,7 @@ export function serializeInquiry(row) {
     name: row.name,
     company: row.company,
     email: row.email,
+    whatsapp: row.whatsapp || '',
     commodity: row.commodity,
     volume: row.volume || '',
     message: row.message,

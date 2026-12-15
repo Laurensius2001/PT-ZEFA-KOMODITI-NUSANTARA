@@ -15,6 +15,7 @@ import ExportSection from './components/ExportSection'
 import ContactSection from './components/ContactSection'
 import Footer from './components/Footer'
 import {
+  CONTENT_SYNC_CHANNEL,
   fetchAdminSession,
   fetchPublicSiteData,
   logoutAdmin,
@@ -31,6 +32,9 @@ gsap.config({ force3D: true })
 
 const SESSION_STORAGE_KEY = 'zefa-admin-session'
 const ADMIN_LANG_STORAGE_KEY = 'zefa-admin-lang'
+const ADMIN_ACTIVE_HINT_KEY = 'zefa-admin-logged-in'
+const PUBLIC_PREVIEW_TAB_KEY = 'zefa-public-preview-tab'
+const AUTH_SYNC_CHANNEL = 'zefa-auth-sync'
 
 function normalizePath(rawPath) {
   if (!rawPath || rawPath === '/') return '/'
@@ -72,38 +76,127 @@ function getInitialDevSession() {
   return null
 }
 
+function hasAdminActiveHint() {
+  try {
+    return window.localStorage.getItem(ADMIN_ACTIVE_HINT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function initAndReadPublicPreviewTab() {
+  try {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('preview') === 'site') {
+      window.sessionStorage.setItem(PUBLIC_PREVIEW_TAB_KEY, '1')
+      url.searchParams.delete('preview')
+      const cleanUrl = `${normalizePath(url.pathname)}${url.hash || ''}`
+      window.history.replaceState(null, '', cleanUrl)
+      return true
+    }
+    return window.sessionStorage.getItem(PUBLIC_PREVIEW_TAB_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function broadcastAuthEvent(type) {
+  try {
+    if ('BroadcastChannel' in window) {
+      const ch = new window.BroadcastChannel(AUTH_SYNC_CHANNEL)
+      ch.postMessage({ type })
+      ch.close()
+    }
+  } catch {
+    // Ignore BroadcastChannel errors
+  }
+}
+
 function PublicLandingPage({ theme, onToggleTheme }) {
   const [lang, setLang] = useState('en')
   const [publicProducts, setPublicProducts] = useState(null)
   const [publicSettings, setPublicSettings] = useState(null)
   const [focusedCatalogProduct, setFocusedCatalogProduct] = useState('pke')
+  const [catalogInspectRequest, setCatalogInspectRequest] = useState(null)
   const [selectedQuoteCommodity, setSelectedQuoteCommodity] = useState(
     'Palm Kernel Expeller / Palm Kernel Meal (PKM)',
   )
 
+  const handleInspectProduct = useCallback((productId) => {
+    setFocusedCatalogProduct(productId)
+    setCatalogInspectRequest((prev) => ({
+      id: productId,
+      signal: (prev?.signal || 0) + 1,
+    }))
+  }, [])
+
   useEffect(() => {
     let cancelled = false
-    fetchPublicSiteData()
-      .then((data) => {
-        if (cancelled) return
-        if (Array.isArray(data?.products) && data.products.length > 0) {
-          setPublicProducts(data.products)
-          setFocusedCatalogProduct((prev) =>
-            data.products.some((p) => p.id === prev) ? prev : data.products[0].id,
-          )
-          setSelectedQuoteCommodity((prev) =>
-            data.products.some((p) => p.name === prev) ? prev : data.products[0].name,
-          )
-        }
-        if (data?.settings) {
-          setPublicSettings(data.settings)
-        }
-      })
-      .catch(() => {
-        // Silently keep bundled default seed data when running without Cloudflare Functions
-      })
+    let lastFetchAt = 0
+
+    const syncPublicData = (force = false) => {
+      const now = Date.now()
+      if (!force && now - lastFetchAt < 1500) return
+      lastFetchAt = now
+
+      fetchPublicSiteData()
+        .then((data) => {
+          if (cancelled) return
+          if (Array.isArray(data?.products)) {
+            setPublicProducts(data.products)
+            if (data.products.length > 0) {
+              setFocusedCatalogProduct((prev) =>
+                data.products.some((p) => p.id === prev) ? prev : data.products[0].id,
+              )
+              setSelectedQuoteCommodity((prev) =>
+                data.products.some((p) => p.name === prev) ? prev : data.products[0].name,
+              )
+            }
+          }
+          if (data?.settings) {
+            setPublicSettings(data.settings)
+          }
+        })
+        .catch(() => {
+          // Silently keep bundled default seed data when offline
+        })
+    }
+
+    syncPublicData(true)
+
+    let channel = null
+    try {
+      if ('BroadcastChannel' in window) {
+        channel = new window.BroadcastChannel(CONTENT_SYNC_CHANNEL)
+        channel.onmessage = () => syncPublicData(true)
+      }
+    } catch {
+      // Ignore BroadcastChannel unavailability
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncPublicData(false)
+      }
+    }
+
+    const handleFocus = () => syncPublicData(false)
+    const handleStorage = (event) => {
+      if (event.key === 'zefa-dev-products' || event.key === 'zefa-dev-settings') {
+        syncPublicData(true)
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('focus', handleFocus)
+    window.addEventListener('storage', handleStorage)
+
     return () => {
       cancelled = true
+      channel?.close()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('focus', handleFocus)
+      window.removeEventListener('storage', handleStorage)
     }
   }, [])
 
@@ -148,8 +241,12 @@ function PublicLandingPage({ theme, onToggleTheme }) {
     const handleProgrammaticScroll = (event) => {
       const top = event.detail?.top
       if (typeof top !== 'number') return
+      const duration = typeof event.detail?.duration === 'number' ? event.detail.duration : 0.45
       if (lenis) {
-        lenis.scrollTo(top, { duration: 0.45 })
+        lenis.scrollTo(top, {
+          duration,
+          easing: (t) => 1 - Math.pow(1 - t, 3),
+        })
       } else {
         window.scrollTo({ top, behavior: 'smooth' })
       }
@@ -187,15 +284,16 @@ function PublicLandingPage({ theme, onToggleTheme }) {
         <ProductsSection
           lang={lang}
           products={publicProducts}
-          onInspectProduct={setFocusedCatalogProduct}
+          onInspectProduct={handleInspectProduct}
         />
         <WhyChooseSection lang={lang} />
         <ProductCatalogSection
           lang={lang}
           products={publicProducts}
+          settings={publicSettings}
           activeProductId={focusedCatalogProduct}
+          inspectRequest={catalogInspectRequest}
           onActiveProductChange={setFocusedCatalogProduct}
-          onSelectForQuote={setSelectedQuoteCommodity}
         />
         <AboutSection lang={lang} />
         <SustainabilitySection lang={lang} />
@@ -236,18 +334,23 @@ function AdminRouteFallback({ lang = 'en' }) {
 function App() {
   const [theme, setTheme] = useState(getInitialTheme)
   const [adminLang, setAdminLang] = useState(getInitialAdminLang)
+  const [isPublicPreviewTab] = useState(initAndReadPublicPreviewTab)
   const [pathname, setPathname] = useState(() =>
     normalizePath(window.location.pathname),
   )
   const [adminSession, setAdminSession] = useState(getInitialDevSession)
   const [sessionChecked, setSessionChecked] = useState(() => {
     const initialPath = normalizePath(window.location.pathname)
-    return !(
+    const isAuthOrAdminPath =
       initialPath === '/login' ||
       initialPath === '/admin' ||
       initialPath.startsWith('/admin/') ||
       initialPath === '/dashboard'
-    )
+    // Also check session on public path ONLY if this browser has an active admin session hint
+    // and this tab was NOT explicitly opened via the "View Site" preview link
+    if (isAuthOrAdminPath) return false
+    if (!isPublicPreviewTab && hasAdminActiveHint()) return false
+    return true
   })
 
   useEffect(() => {
@@ -275,15 +378,38 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  const isLoginRoute = pathname === '/login'
-  const isAdminRoute =
-    pathname === '/admin' ||
-    pathname.startsWith('/admin/') ||
-    pathname === '/dashboard'
-
-  // Verify real D1 HttpOnly cookie session when entering /login or /admin
+  // Cross-tab logout synchronization so signing out in one tab immediately locks all admin tabs
   useEffect(() => {
-    if (!isLoginRoute && !isAdminRoute) return
+    let channel = null
+    try {
+      if ('BroadcastChannel' in window) {
+        channel = new window.BroadcastChannel(AUTH_SYNC_CHANNEL)
+        channel.onmessage = (event) => {
+          if (event.data?.type === 'logout') {
+            setAdminSession(null)
+            setSessionChecked(true)
+            const cur = normalizePath(window.location.pathname)
+            if (cur === '/admin' || cur.startsWith('/admin/') || cur === '/dashboard') {
+              window.history.replaceState(null, '', '/login')
+              setPathname('/login')
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore BroadcastChannel unavailability
+    }
+    return () => channel?.close()
+  }, [])
+
+  const isLoginRoute = pathname === '/login'
+  const isAdminRootRoute = pathname === '/admin'
+  const isForcedAdminSubRoute =
+    pathname.startsWith('/admin/') || pathname === '/dashboard'
+  const isAdminRoute = isAdminRootRoute || isForcedAdminSubRoute
+
+  // Verify real D1 HttpOnly cookie session whenever required
+  useEffect(() => {
     if (sessionChecked) return
 
     let cancelled = false
@@ -292,8 +418,18 @@ function App() {
         if (cancelled) return
         if (data?.user) {
           setAdminSession(data.user)
+          try {
+            window.localStorage.setItem(ADMIN_ACTIVE_HINT_KEY, '1')
+          } catch {
+            // Ignore storage write errors
+          }
         } else {
           setAdminSession(null)
+          try {
+            window.localStorage.removeItem(ADMIN_ACTIVE_HINT_KEY)
+          } catch {
+            // Ignore storage clear errors
+          }
         }
         setSessionChecked(true)
       })
@@ -301,6 +437,11 @@ function App() {
         if (cancelled) return
         if (!(import.meta.env.DEV && err?.isUnavailable)) {
           setAdminSession(null)
+          try {
+            window.localStorage.removeItem(ADMIN_ACTIVE_HINT_KEY)
+          } catch {
+            // Ignore storage clear errors
+          }
         }
         setSessionChecked(true)
       })
@@ -308,7 +449,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [isLoginRoute, isAdminRoute, sessionChecked])
+  }, [sessionChecked])
 
   const navigate = useCallback((to, { replace = false } = {}) => {
     const nextPath = normalizePath(to)
@@ -334,8 +475,10 @@ function App() {
       const sessionPayload = { email, displayName, role }
       setAdminSession(sessionPayload)
       setSessionChecked(true)
-      if (import.meta.env.DEV) {
-        try {
+      try {
+        window.localStorage.setItem(ADMIN_ACTIVE_HINT_KEY, '1')
+        window.sessionStorage.removeItem(PUBLIC_PREVIEW_TAB_KEY)
+        if (import.meta.env.DEV) {
           const serialized = JSON.stringify(sessionPayload)
           if (rememberMe) {
             window.localStorage.setItem(SESSION_STORAGE_KEY, serialized)
@@ -344,11 +487,11 @@ function App() {
             window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialized)
             window.localStorage.removeItem(SESSION_STORAGE_KEY)
           }
-        } catch {
-          // Ignore storage write errors
         }
+      } catch {
+        // Ignore storage write errors
       }
-      navigate('/admin', { replace: true })
+      navigate('/admin/overview', { replace: true })
     },
     [navigate],
   )
@@ -358,47 +501,78 @@ function App() {
     setAdminSession(null)
     setSessionChecked(true)
     try {
+      window.localStorage.removeItem(ADMIN_ACTIVE_HINT_KEY)
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
       window.localStorage.removeItem(SESSION_STORAGE_KEY)
     } catch {
       // Ignore storage clear errors
     }
+    broadcastAuthEvent('logout')
     navigate('/login', { replace: true })
   }, [navigate])
 
-  // Sync URL bar cleanly once session check completes
+  // Determine if an authenticated admin is trying to strip /admin/* to jump to public /
+  const shouldLockAdminToConsole =
+    Boolean(adminSession) && !isAdminRoute && !isLoginRoute && !isPublicPreviewTab
+
+  // Sync URL bar strictly according to security policy once session check completes
   useEffect(() => {
     if (!sessionChecked) return
-    if (isAdminRoute && !adminSession) {
-      window.history.replaceState(null, '', '/login')
-    } else if (isLoginRoute && adminSession) {
-      window.history.replaceState(null, '', '/admin')
-    }
-  }, [sessionChecked, isAdminRoute, isLoginRoute, adminSession])
 
-  if (isLoginRoute || isAdminRoute) {
-    if (!sessionChecked) {
-      return <AdminRouteFallback lang={adminLang} />
-    }
-
-    if (adminSession) {
-      return (
-        <Suspense fallback={<AdminRouteFallback lang={adminLang} />}>
-          <AdminDashboardPage
-            session={adminSession}
-            pathname={isLoginRoute ? '/admin' : pathname}
-            lang={adminLang}
-            onToggleLang={handleToggleAdminLang}
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            onLogout={handleLogout}
-            onViewWebsite={() => navigate('/')}
-            onNavigate={navigate}
-          />
-        </Suspense>
-      )
+    if (!adminSession) {
+      // Unauthenticated: /admin -> /login, forced sub-routes (/admin/products, /dashboard, etc.) -> /
+      if (isAdminRootRoute) {
+        window.history.replaceState(null, '', '/login')
+      } else if (isForcedAdminSubRoute) {
+        window.history.replaceState(null, '', '/')
+      }
+      return
     }
 
+    // Authenticated admin: lock inside /admin/* unless explicitly opened via View Site preview tab
+    if (shouldLockAdminToConsole || isLoginRoute || pathname === '/admin' || pathname === '/dashboard') {
+      window.history.replaceState(null, '', '/admin/overview')
+    }
+  }, [
+    sessionChecked,
+    adminSession,
+    isLoginRoute,
+    isAdminRootRoute,
+    isForcedAdminSubRoute,
+    shouldLockAdminToConsole,
+    pathname,
+  ])
+
+  // Show sleek loader while verifying active session on protected or locked routes
+  if (!sessionChecked) {
+    return <AdminRouteFallback lang={adminLang} />
+  }
+
+  // Authenticated Admin locked inside Console (unless this tab is an explicit View Site preview tab)
+  if (adminSession && (isAdminRoute || isLoginRoute || shouldLockAdminToConsole)) {
+    const resolvedAdminPath =
+      isLoginRoute || shouldLockAdminToConsole || pathname === '/admin' || pathname === '/dashboard'
+        ? '/admin/overview'
+        : pathname
+
+    return (
+      <Suspense fallback={<AdminRouteFallback lang={adminLang} />}>
+        <AdminDashboardPage
+          session={adminSession}
+          pathname={resolvedAdminPath}
+          lang={adminLang}
+          onToggleLang={handleToggleAdminLang}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onLogout={handleLogout}
+          onNavigate={navigate}
+        />
+      </Suspense>
+    )
+  }
+
+  // Unauthenticated: ONLY /login and exact /admin show Login page; forced /admin/* routes drop to Public /
+  if (!adminSession && (isLoginRoute || isAdminRootRoute)) {
     return (
       <Suspense fallback={<AdminRouteFallback lang={adminLang} />}>
         <AdminLoginPage

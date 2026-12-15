@@ -6,9 +6,13 @@ import {
   persistProductImageIfDataUrl,
   requireAdminSession,
   serializeProduct,
+  verifySameOrigin,
 } from '../../../_lib/db.js'
 
 export async function onRequestPut({ request, env, params }) {
+  const originError = verifySameOrigin(request)
+  if (originError) return originError
+
   const { db, errorResponse } = getDbOrError(env)
   if (errorResponse) return errorResponse
 
@@ -92,6 +96,9 @@ export async function onRequestPut({ request, env, params }) {
 }
 
 export async function onRequestDelete({ request, env, params }) {
+  const originError = verifySameOrigin(request)
+  if (originError) return originError
+
   const { db, errorResponse } = getDbOrError(env)
   if (errorResponse) return errorResponse
 

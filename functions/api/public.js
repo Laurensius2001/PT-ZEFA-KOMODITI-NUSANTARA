@@ -26,7 +26,7 @@ export async function onRequestGet({ env }) {
     return jsonResponse(
       { products, settings },
       200,
-      { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=60' },
+      { 'Cache-Control': 'no-store, max-age=0' },
     )
   } catch (err) {
     return jsonResponse(

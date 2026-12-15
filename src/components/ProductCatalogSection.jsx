@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { resolveProductImage } from '../data/productAssets'
+import { buildProductWhatsappUrl } from '../lib/whatsapp'
 import produkPke from '../assets/produk/produk-1.webp'
 import produkBriket from '../assets/produk/produk-2.webp'
 import produkCharcoal from '../assets/produk/produk-3.webp'
@@ -20,7 +21,7 @@ const CATALOG_DATA = {
       application: 'Primary Use',
       handling: 'Trade Format',
     },
-    inquireLabel: 'Request Quote',
+    inquireLabel: 'Order via WhatsApp',
     items: [
       {
         id: 'pke',
@@ -123,7 +124,7 @@ const CATALOG_DATA = {
       application: 'Aplikasi Utama',
       handling: 'Format Pengiriman',
     },
-    inquireLabel: 'Minta Penawaran',
+    inquireLabel: 'Tanya via WhatsApp',
     items: [
       {
         id: 'pke',
@@ -222,14 +223,21 @@ const CATALOG_DATA = {
 function ProductCatalogSection({
   lang = 'en',
   products = null,
+  settings = null,
   activeProductId = 'pke',
+  inspectRequest = null,
   onActiveProductChange,
-  onSelectForQuote,
 }) {
   const sectionRef = useRef(null)
   const mobileListRef = useRef(null)
   const onActiveChangeRef = useRef(onActiveProductChange)
-  const [closedForId, setClosedForId] = useState(null)
+  const lastHandledSignalRef = useRef(0)
+  const inspectSignal = inspectRequest?.signal || 0
+  const [closedState, setClosedState] = useState({ id: null, signal: 0 })
+  const [lightboxProduct, setLightboxProduct] = useState(null)
+
+  const closedForId = closedState.signal === inspectSignal ? closedState.id : null
+  const whatsappNumber = settings?.whatsapp || settings?.phone || '+62895637479952'
 
   useEffect(() => {
     onActiveChangeRef.current = onActiveProductChange
@@ -237,7 +245,7 @@ function ProductCatalogSection({
 
   const copy = CATALOG_DATA[lang] || CATALOG_DATA.en
   const catalogItems = useMemo(() => {
-    if (!Array.isArray(products) || products.length === 0) return copy.items
+    if (!Array.isArray(products)) return copy.items
     const isId = lang === 'id'
     return products.map((item, idx) => ({
       id: item.id,
@@ -305,16 +313,51 @@ function ProductCatalogSection({
     return () => ctx.revert()
   }, [productIdsKey])
 
-  const handleQuoteRequest = (productName) => {
-    if (onSelectForQuote) {
-      onSelectForQuote(productName)
+  // Scroll smoothly ONCE to the exact inspected product when clicked from Featured Products
+  useEffect(() => {
+    const signal = inspectRequest?.signal || 0
+    const targetId = inspectRequest?.id || ''
+    if (!signal || !targetId || signal === lastHandledSignalRef.current) return
+    lastHandledSignalRef.current = signal
+
+    const timer = window.setTimeout(() => {
+      const isDesktop = window.matchMedia('(min-width: 1024px)').matches
+      const selector = isDesktop
+        ? `[data-catalog-row-id="${targetId}"]`
+        : `[data-catalog-mobile-id="${targetId}"]`
+      const targetEl = sectionRef.current?.querySelector(selector) || sectionRef.current
+      if (!targetEl) return
+
+      const rect = targetEl.getBoundingClientRect()
+      const offset = isDesktop
+        ? Math.max(110, Math.round((window.innerHeight - rect.height) * 0.45))
+        : 80
+      const targetTop = Math.max(0, rect.top + window.scrollY - offset)
+
+      window.dispatchEvent(
+        new CustomEvent('zefa:scrollTo', {
+          detail: { top: targetTop, duration: 1.05 },
+        }),
+      )
+    }, 80)
+
+    return () => window.clearTimeout(timer)
+  }, [inspectRequest])
+
+  // Close photo lightbox on Escape key
+  useEffect(() => {
+    if (!lightboxProduct) return
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setLightboxProduct(null)
     }
-  }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [lightboxProduct])
 
   const handleMobileToggle = (productId, event) => {
     const isCurrentlyOpen = activeProduct.id === productId && closedForId !== productId
     if (isCurrentlyOpen) {
-      setClosedForId(productId)
+      setClosedState({ id: productId, signal: inspectSignal })
       return
     }
 
@@ -339,7 +382,7 @@ function ProductCatalogSection({
       ? clickedArticle.getBoundingClientRect().top + window.scrollY
       : null
 
-    setClosedForId(null)
+    setClosedState({ id: null, signal: inspectSignal })
     onActiveProductChange?.(productId)
 
     // Keep newly opened item anchored below navbar so its content expands downward in view
@@ -350,6 +393,8 @@ function ProductCatalogSection({
       )
     }
   }
+
+  if (!activeProduct) return null
 
   return (
     <section
@@ -378,9 +423,14 @@ function ProductCatalogSection({
               </p>
             </div>
 
-            {/* Desktop Specimen Visual Stage */}
+            {/* Desktop Specimen Visual Stage (Click photo to zoom/preview) */}
             <div className="zefa-catalog-stage hidden lg:block">
-              <div className="relative flex h-[340px] items-center justify-center p-8 xl:h-[385px]">
+              <button
+                type="button"
+                onClick={() => setLightboxProduct(activeProduct)}
+                aria-label={`View larger photo of ${activeProduct.name}`}
+                className="group relative flex h-[340px] w-full cursor-zoom-in items-center justify-center p-8 text-left xl:h-[385px]"
+              >
                 <img
                   key={activeProduct.id}
                   src={activeProduct.image}
@@ -389,7 +439,7 @@ function ProductCatalogSection({
                   height="1024"
                   loading="lazy"
                   decoding="async"
-                  className={`zefa-catalog-specimen ${
+                  className={`zefa-catalog-specimen transition-transform duration-500 group-hover:scale-[1.03] ${
                     activeProduct.isPkm
                       ? 'zefa-catalog-specimen--pkm h-full w-full object-cover object-center'
                       : 'max-h-[84%] max-w-[84%] object-contain'
@@ -402,6 +452,22 @@ function ProductCatalogSection({
                   {activeProduct.category}
                 </div>
 
+                {/* Subtle Zoom Hint Icon */}
+                <div
+                  className="pointer-events-none absolute top-5 right-6 inline-flex h-8 w-8 items-center justify-center rounded-full border border-gold-primary/30 bg-obsidian/60 text-gold-champagne/80 opacity-0 backdrop-blur-xs transition-opacity duration-300 group-hover:opacity-100"
+                  aria-hidden="true"
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none">
+                    <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+                    <path
+                      d="M9 6.5v5M6.5 9h5M13.5 13.5 17 17"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+
                 {/* Bottom Caption Inside Stage */}
                 <div className="pointer-events-none absolute right-6 bottom-5 left-6">
                   <h3 className="font-serif text-2xl font-normal text-gold-champagne xl:text-[1.75rem]">
@@ -411,7 +477,7 @@ function ProductCatalogSection({
                     {activeProduct.details}
                   </p>
                 </div>
-              </div>
+              </button>
 
               {/* Architectural Hairline Specs Bar */}
               <div className="grid grid-cols-3 border-t border-gold-primary/15 bg-obsidian/90">
@@ -453,6 +519,7 @@ function ProductCatalogSection({
                 return (
                   <article
                     key={product.id}
+                    data-catalog-mobile-id={product.id}
                     className={`zefa-catalog-mobile-item ${
                       isOpen ? 'zefa-catalog-mobile-item--open px-4 py-4' : 'px-1 py-4'
                     }`}
@@ -505,8 +572,13 @@ function ProductCatalogSection({
                     <div className="zefa-catalog-mobile-collapse">
                       <div className="overflow-hidden">
                         <div className="pt-4">
-                          {/* Studio Image Box */}
-                          <div className="zefa-catalog-mobile-stage flex h-48 items-center justify-center overflow-hidden rounded-xl p-4">
+                          {/* Studio Image Box (Clickable to preview full size) */}
+                          <button
+                            type="button"
+                            onClick={() => setLightboxProduct(product)}
+                            aria-label={`View larger photo of ${product.name}`}
+                            className="zefa-catalog-mobile-stage flex h-48 w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-xl p-4"
+                          >
                             <img
                               src={product.image}
                               alt={product.name}
@@ -520,7 +592,7 @@ function ProductCatalogSection({
                                   : 'max-h-[90%] max-w-[90%] object-contain'
                               }
                             />
-                          </div>
+                          </button>
 
                           {/* Description */}
                           <div className="mt-4 space-y-2.5 text-[13px] leading-[1.7] font-light text-sand/90">
@@ -577,7 +649,7 @@ function ProductCatalogSection({
                       isSelected ? 'zefa-catalog-row--active' : ''
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-6">
+                    <div className="flex items-start gap-6">
                       <div className="flex items-baseline gap-7">
                         <span
                           className={`font-serif text-2xl transition-colors ${
@@ -599,21 +671,6 @@ function ProductCatalogSection({
                           </h3>
                         </div>
                       </div>
-
-                      <svg
-                        className="zefa-catalog-row-arrow mt-2 h-5 w-5 shrink-0 text-gold-antique"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M4 10h12m0 0-4.5-4.5M16 10l-4.5 4.5"
-                          stroke="currentColor"
-                          strokeWidth="1.4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
                     </div>
 
                     <div className="mt-4 pl-12">
@@ -623,15 +680,25 @@ function ProductCatalogSection({
 
                       <div className="mt-5 flex items-center justify-between gap-4">
                         <a
-                          href="#contact"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            handleQuoteRequest(product.name)
-                          }}
+                          href={buildProductWhatsappUrl({
+                            whatsappNumber,
+                            productName: product.name,
+                            lang,
+                          })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(event) => event.stopPropagation()}
                           className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.16em] text-gold-light uppercase transition-colors hover:text-gold-champagne"
                         >
+                          <svg
+                            className="h-3.5 w-3.5 shrink-0"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path d="M20.52 3.48A11.82 11.82 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.6 5.96L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.18-3.47-8.42Zm-8.46 18.32h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.85 9.85 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.9 9.87Zm5.43-7.41c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+                          </svg>
                           <span>{copy.inquireLabel}</span>
-                          <span aria-hidden="true">&rarr;</span>
                         </a>
                       </div>
                     </div>
@@ -642,6 +709,57 @@ function ProductCatalogSection({
           </div>
         </div>
       </div>
+      {/* Full-Size Product Photo Lightbox */}
+      {lightboxProduct ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxProduct.name}
+          onClick={() => setLightboxProduct(null)}
+          className="zefa-photo-lightbox fixed inset-0 z-[100] flex items-center justify-center p-5 sm:p-8"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="zefa-photo-lightbox-frame relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxProduct(null)}
+              aria-label="Close image preview"
+              className="zefa-circle-btn absolute top-4 right-4 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full"
+            >
+              <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M5 5l10 10M15 5 5 15"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+
+            <div className="flex max-h-[68vh] min-h-[280px] items-center justify-center overflow-hidden p-6 sm:p-10">
+              <img
+                src={lightboxProduct.image}
+                alt={lightboxProduct.name}
+                className="max-h-[62vh] w-auto max-w-full rounded-xl object-contain"
+              />
+            </div>
+
+            <div className="border-t border-gold-primary/18 px-6 py-4 sm:px-7">
+              <p className="text-[10.5px] tracking-[0.2em] text-gold-light uppercase">
+                {lightboxProduct.category}
+              </p>
+              <h3 className="mt-1 font-serif text-2xl font-normal text-gold-champagne">
+                {lightboxProduct.name}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-sand/85">
+                {lightboxProduct.details || lightboxProduct.summary}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

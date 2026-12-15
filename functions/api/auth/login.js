@@ -1,13 +1,21 @@
 import {
   buildSessionCookie,
+  checkLoginRateLimit,
+  clearLoginAttempts,
   createAdminSession,
   ensureSchemaAndSeed,
+  getClientIp,
   getDbOrError,
   jsonResponse,
+  recordFailedLoginAttempt,
   verifyPassword,
+  verifySameOrigin,
 } from '../../_lib/db.js'
 
 export async function onRequestPost({ request, env }) {
+  const originError = verifySameOrigin(request)
+  if (originError) return originError
+
   const { db, errorResponse } = getDbOrError(env)
   if (errorResponse) return errorResponse
 
@@ -22,19 +30,34 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ error: 'Email and password are required.' }, 400)
     }
 
+    const rateKey = `${getClientIp(request)}:${email}`
+    const rateCheck = await checkLoginRateLimit(db, rateKey)
+    if (rateCheck.blocked) {
+      return jsonResponse(
+        {
+          error: `Terlalu banyak percobaan login gagal. Coba lagi dalam ${rateCheck.retryMinutes} menit.`,
+        },
+        429,
+      )
+    }
+
     const userRow = await db
       .prepare('SELECT * FROM admin_users WHERE email = ?')
       .bind(email)
       .first()
 
     if (!userRow) {
+      await recordFailedLoginAttempt(db, rateKey)
       return jsonResponse({ error: 'Invalid credentials.' }, 401)
     }
 
     const valid = await verifyPassword(password, userRow.password_hash, userRow.password_salt)
     if (!valid) {
+      await recordFailedLoginAttempt(db, rateKey)
       return jsonResponse({ error: 'Invalid credentials.' }, 401)
     }
+
+    await clearLoginAttempts(db, rateKey)
 
     // Prune expired sessions opportunistically
     await db

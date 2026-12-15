@@ -1622,9 +1622,77 @@ body {
 }
 
 .zefa-admin-toast {
-  background: #16110a;
-  border: 1px solid rgba(231, 201, 134, 0.42);
+  background: linear-gradient(155deg, rgba(24, 19, 12, 0.97) 0%, rgba(12, 9, 6, 0.98) 100%);
+  border: 1px solid rgba(231, 201, 134, 0.36);
+  color: var(--color-cream);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: zefa-toast-drop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.zefa-admin-toast--success {
+  border-color: rgba(112, 198, 138, 0.42);
+}
+
+.zefa-admin-toast--error {
+  border-color: rgba(232, 108, 96, 0.48);
+}
+
+.zefa-toast-icon-badge {
+  animation: zefa-toast-badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.06s both;
+}
+
+.zefa-toast-icon-badge--success {
+  background: rgba(88, 170, 114, 0.18);
+  border: 1px solid rgba(112, 198, 138, 0.45);
+  color: #8ee3a6;
+}
+
+.zefa-toast-icon-badge--error {
+  background: rgba(201, 78, 66, 0.2);
+  border: 1px solid rgba(235, 118, 106, 0.48);
+  color: #f59c93;
+}
+
+.zefa-toast-icon-badge--warning,
+.zefa-toast-icon-badge--info {
+  background: rgba(207, 165, 92, 0.2);
+  border: 1px solid rgba(231, 201, 134, 0.48);
   color: var(--color-gold-champagne);
+}
+
+.zefa-toast-icon-path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: zefa-toast-stroke-draw 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+}
+
+@keyframes zefa-toast-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes zefa-toast-badge-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes zefa-toast-stroke-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Light Mode Overrides for Admin Portal & Dashboard */
@@ -1808,9 +1876,37 @@ body {
 }
 
 :root[data-theme="light"] .zefa-admin-toast {
-  background: #1f170d;
-  border-color: rgba(207, 165, 92, 0.5);
-  color: #f5dfa8;
+  background: linear-gradient(155deg, rgba(255, 253, 248, 0.98) 0%, rgba(247, 241, 229, 0.98) 100%);
+  border-color: rgba(154, 118, 56, 0.36);
+  color: #1d160e;
+  box-shadow: 0 16px 38px rgba(42, 30, 12, 0.16);
+}
+
+:root[data-theme="light"] .zefa-admin-toast--success {
+  border-color: rgba(34, 134, 68, 0.4);
+}
+
+:root[data-theme="light"] .zefa-admin-toast--error {
+  border-color: rgba(185, 58, 48, 0.42);
+}
+
+:root[data-theme="light"] .zefa-toast-icon-badge--success {
+  background: rgba(34, 134, 68, 0.12);
+  border-color: rgba(34, 134, 68, 0.36);
+  color: #1b6b37;
+}
+
+:root[data-theme="light"] .zefa-toast-icon-badge--error {
+  background: rgba(185, 58, 48, 0.12);
+  border-color: rgba(185, 58, 48, 0.38);
+  color: #a62b21;
+}
+
+:root[data-theme="light"] .zefa-toast-icon-badge--warning,
+:root[data-theme="light"] .zefa-toast-icon-badge--info {
+  background: rgba(182, 137, 60, 0.16);
+  border-color: rgba(150, 106, 34, 0.42);
+  color: #6b4710;
 }
 
 /* Admin Product Drag & Drop States */
@@ -2017,4 +2113,40 @@ body {
 
 :root[data-theme="light"] .zefa-admin-loader-bar {
   background: linear-gradient(90deg, transparent, #b6893c 50%, #8c6320 100%);
+}
+
+/* ==========================================================================
+   Featured Products Desktop 5-Card Carousel (When > 5 Products)
+   ========================================================================== */
+.zefa-products-carousel-track {
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.zefa-products-carousel-slide {
+  flex: 0 0 calc((100% - 56px) / 5);
+  width: calc((100% - 56px) / 5);
+}
+
+/* Product Catalog Photo Lightbox */
+.zefa-photo-lightbox {
+  background: rgba(5, 4, 2, 0.84);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.zefa-photo-lightbox-frame {
+  background: linear-gradient(165deg, rgba(22, 17, 11, 0.98) 0%, rgba(10, 8, 5, 0.99) 100%);
+  border: 1px solid rgba(207, 165, 92, 0.3);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+}
+
+:root[data-theme="light"] .zefa-photo-lightbox {
+  background: rgba(24, 18, 10, 0.62);
+}
+
+:root[data-theme="light"] .zefa-photo-lightbox-frame {
+  background: linear-gradient(165deg, #ffffff 0%, #f6efe2 100%);
+  border-color: rgba(154, 118, 56, 0.34);
+  box-shadow: 0 24px 60px rgba(32, 22, 8, 0.24);
 }

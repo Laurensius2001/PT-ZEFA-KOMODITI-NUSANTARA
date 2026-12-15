@@ -4,9 +4,13 @@ import {
   getDbOrError,
   jsonResponse,
   serializeInquiry,
+  verifySameOrigin,
 } from '../_lib/db.js'
 
 export async function onRequestPost({ request, env }) {
+  const originError = verifySameOrigin(request)
+  if (originError) return originError
+
   const { db, errorResponse } = getDbOrError(env)
   if (errorResponse) return errorResponse
 
@@ -17,12 +21,16 @@ export async function onRequestPost({ request, env }) {
     const name = String(body?.name || '').trim()
     const company = String(body?.company || '').trim()
     const email = String(body?.email || '').trim()
+    const whatsapp = String(body?.whatsapp || '').trim()
     const commodity = String(body?.commodity || '').trim()
     const volume = String(body?.volume || '').trim()
     const message = String(body?.message || '').trim()
 
-    if (!name || !company || !email || !message) {
-      return jsonResponse({ error: 'Nama, perusahaan, email, dan pesan wajib diisi.' }, 400)
+    if (!name || !company || !email || !whatsapp || !message) {
+      return jsonResponse(
+        { error: 'Nama, perusahaan, email, nomor WhatsApp, dan pesan wajib diisi.' },
+        400,
+      )
     }
 
     const id = `inq-${generateRandomHex(6)}`
@@ -30,10 +38,20 @@ export async function onRequestPost({ request, env }) {
 
     await db
       .prepare(
-        `INSERT INTO inquiries (id, name, company, email, commodity, volume, message, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
+        `INSERT INTO inquiries (id, name, company, email, whatsapp, commodity, volume, message, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
       )
-      .bind(id, name, company, email, commodity || 'General Inquiry', volume, message, createdAt)
+      .bind(
+        id,
+        name,
+        company,
+        email,
+        whatsapp,
+        commodity || 'General Inquiry',
+        volume,
+        message,
+        createdAt,
+      )
       .run()
 
     const inserted = await db.prepare('SELECT * FROM inquiries WHERE id = ?').bind(id).first()
