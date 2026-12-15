@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import logoImg from '../assets/logo.png'
 import { ADMIN_I18N } from '../data/adminI18n'
+import { resolveProductImage } from '../data/productAssets'
 import {
   INITIAL_ADMIN_PRODUCTS,
   INITIAL_INQUIRIES,
   INITIAL_SITE_SETTINGS,
 } from '../data/adminSeedData'
+import {
+  createAdminProduct,
+  deleteAdminProduct,
+  fetchAdminBootstrap,
+  reorderAdminProducts,
+  updateAdminInquiryStatus,
+  updateAdminProduct,
+  updateAdminSettings,
+} from '../lib/apiClient'
 import AdminProductFormPage from './AdminProductFormPage'
 
 function NavIcon({ id }) {
@@ -87,22 +97,60 @@ function AdminDashboardPage({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
   const [entryLoaderPhase, setEntryLoaderPhase] = useState('visible') // 'visible' | 'fading' | 'done'
+  const [isSavingProduct, setIsSavingProduct] = useState(false)
+  const [isSavingSettings, setIsSavingSettings] = useState(false)
+  const [isDeletingProduct, setIsDeletingProduct] = useState(false)
   const profileMenuRef = useRef(null)
   const mobileFilterRef = useRef(null)
 
-  // Smooth non-blinking entry loader overlay when entering the Admin Dashboard
+  const [products, setProducts] = useState(INITIAL_ADMIN_PRODUCTS)
+  const [settings, setSettings] = useState(INITIAL_SITE_SETTINGS)
+  const [inquiries, setInquiries] = useState(INITIAL_INQUIRIES)
+  const [selectedInquiryId, setSelectedInquiryId] = useState(INITIAL_INQUIRIES[0]?.id || null)
+
+  // Load live D1 data while smooth entry loader is visible (zero flash/blink)
   useEffect(() => {
-    const fadeTimer = window.setTimeout(() => {
-      setEntryLoaderPhase('fading')
-    }, 460)
-    const doneTimer = window.setTimeout(() => {
-      setEntryLoaderPhase('done')
-    }, 880)
-    return () => {
-      window.clearTimeout(fadeTimer)
-      window.clearTimeout(doneTimer)
+    let cancelled = false
+    let doneTimer = null
+    const startedAt = Date.now()
+
+    const loadAdminData = async () => {
+      try {
+        const data = await fetchAdminBootstrap()
+        if (cancelled) return
+        if (Array.isArray(data.products)) setProducts(data.products)
+        if (data.settings) setSettings(data.settings)
+        if (Array.isArray(data.inquiries)) {
+          setInquiries(data.inquiries)
+          setSelectedInquiryId(data.inquiries[0]?.id || null)
+        }
+      } catch (err) {
+        if (cancelled) return
+        if (err?.status === 401) {
+          onLogout?.()
+          return
+        }
+      }
+
+      if (cancelled) return
+      const elapsed = Date.now() - startedAt
+      const remaining = Math.max(0, 420 - elapsed)
+      window.setTimeout(() => {
+        if (cancelled) return
+        setEntryLoaderPhase('fading')
+        doneTimer = window.setTimeout(() => {
+          if (!cancelled) setEntryLoaderPhase('done')
+        }, 420)
+      }, remaining)
     }
-  }, [])
+
+    loadAdminData()
+
+    return () => {
+      cancelled = true
+      if (doneTimer) window.clearTimeout(doneTimer)
+    }
+  }, [onLogout])
 
   useEffect(() => {
     if (!profileMenuOpen) return
@@ -126,17 +174,11 @@ function AdminDashboardPage({
     return () => document.removeEventListener('mousedown', handleOutsideClick)
   }, [mobileFilterOpen])
 
-  // Local UI state (ready to connect to Cloudflare D1 API in the next stage)
-  const [products, setProducts] = useState(INITIAL_ADMIN_PRODUCTS)
-  const [settings, setSettings] = useState(INITIAL_SITE_SETTINGS)
-  const [inquiries, setInquiries] = useState(INITIAL_INQUIRIES)
-
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [draggedId, setDraggedId] = useState(null)
   const [dragOverId, setDragOverId] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [selectedInquiryId, setSelectedInquiryId] = useState(INITIAL_INQUIRIES[0]?.id || null)
   const [inquiryFilter, setInquiryFilter] = useState('all')
   const [toast, setToast] = useState(null)
   const toastTimerRef = useRef(null)
@@ -214,29 +256,78 @@ function AdminDashboardPage({
     onNavigate?.('/admin')
   }
 
-  const handleSaveProduct = (savedProduct, isEditing) => {
-    if (isEditing) {
-      setProducts((prev) =>
-        prev.map((item) => (item.id === savedProduct.id ? savedProduct : item)),
-      )
-      showToast(t.toasts.productUpdated(savedProduct.shortName))
-    } else {
-      setProducts((prev) => [...prev, savedProduct])
-      showToast(t.toasts.productAdded(savedProduct.shortName))
+  const handleSaveProduct = async (savedProduct, isEditing) => {
+    if (isSavingProduct) return
+    setIsSavingProduct(true)
+    try {
+      const response = isEditing
+        ? await updateAdminProduct(savedProduct.id, savedProduct)
+        : await createAdminProduct(savedProduct)
+      const persisted = response.product
+      if (isEditing) {
+        setProducts((prev) => prev.map((item) => (item.id === persisted.id ? persisted : item)))
+        showToast(t.toasts.productUpdated(persisted.shortName))
+      } else {
+        setProducts((prev) => [...prev, persisted])
+        showToast(t.toasts.productAdded(persisted.shortName))
+      }
+      setActiveTab('products')
+      onNavigate?.('/admin')
+    } catch (err) {
+      if (err?.status === 401) {
+        onLogout?.()
+        return
+      }
+      if (import.meta.env.DEV && err?.isUnavailable) {
+        if (isEditing) {
+          setProducts((prev) =>
+            prev.map((item) => (item.id === savedProduct.id ? savedProduct : item)),
+          )
+          showToast(t.toasts.productUpdated(savedProduct.shortName))
+        } else {
+          setProducts((prev) => [...prev, savedProduct])
+          showToast(t.toasts.productAdded(savedProduct.shortName))
+        }
+        setActiveTab('products')
+        onNavigate?.('/admin')
+      } else {
+        showToast(err?.message || 'Failed to save product.')
+      }
+    } finally {
+      setIsSavingProduct(false)
     }
-    setActiveTab('products')
-    onNavigate?.('/admin')
   }
 
-  const handleToggleProductActive = (productId) => {
+  const handleToggleProductActive = async (productId) => {
+    const target = products.find((item) => item.id === productId)
+    if (!target) return
+    const nextActive = !target.active
+
     setProducts((prev) =>
       prev.map((item) =>
         item.id === productId
-          ? { ...item, active: !item.active, updatedAt: t.productForm.justNow }
+          ? { ...item, active: nextActive, updatedAt: t.productForm.justNow }
           : item,
       ),
     )
-    showToast(t.toasts.visibilityUpdated)
+
+    try {
+      await updateAdminProduct(productId, { ...target, active: nextActive })
+      showToast(t.toasts.visibilityUpdated)
+    } catch (err) {
+      if (err?.status === 401) {
+        onLogout?.()
+        return
+      }
+      if (import.meta.env.DEV && err?.isUnavailable) {
+        showToast(t.toasts.visibilityUpdated)
+      } else {
+        setProducts((prev) =>
+          prev.map((item) => (item.id === productId ? target : item)),
+        )
+        showToast(err?.message || 'Failed to update product status.')
+      }
+    }
   }
 
   const handleDragStart = (event, productId) => {
@@ -255,7 +346,7 @@ function AdminDashboardPage({
     }
   }
 
-  const handleDrop = (event, targetId) => {
+  const handleDrop = async (event, targetId) => {
     event.preventDefault()
     if (!isDragEnabled || !draggedId || draggedId === targetId) {
       setDraggedId(null)
@@ -263,19 +354,38 @@ function AdminDashboardPage({
       return
     }
 
-    setProducts((prev) => {
-      const fromIndex = prev.findIndex((item) => item.id === draggedId)
-      const toIndex = prev.findIndex((item) => item.id === targetId)
-      if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return prev
-      const next = [...prev]
-      const [moved] = next.splice(fromIndex, 1)
-      next.splice(toIndex, 0, moved)
-      return next
-    })
+    const previousOrder = products
+    const fromIndex = previousOrder.findIndex((item) => item.id === draggedId)
+    const toIndex = previousOrder.findIndex((item) => item.id === targetId)
+    if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
+      setDraggedId(null)
+      setDragOverId(null)
+      return
+    }
 
+    const reordered = [...previousOrder]
+    const [moved] = reordered.splice(fromIndex, 1)
+    reordered.splice(toIndex, 0, moved)
+
+    setProducts(reordered)
     setDraggedId(null)
     setDragOverId(null)
-    showToast(t.toasts.orderUpdated)
+
+    try {
+      await reorderAdminProducts(reordered.map((item) => item.id))
+      showToast(t.toasts.orderUpdated)
+    } catch (err) {
+      if (err?.status === 401) {
+        onLogout?.()
+        return
+      }
+      if (import.meta.env.DEV && err?.isUnavailable) {
+        showToast(t.toasts.orderUpdated)
+      } else {
+        setProducts(previousOrder)
+        showToast(err?.message || 'Failed to reorder products.')
+      }
+    }
   }
 
   const handleDragEnd = () => {
@@ -283,27 +393,81 @@ function AdminDashboardPage({
     setDragOverId(null)
   }
 
-  const handleConfirmDelete = () => {
-    if (!deleteTarget) return
-    setProducts((prev) => prev.filter((item) => item.id !== deleteTarget.id))
-    showToast(t.toasts.productDeleted(deleteTarget.shortName))
-    setDeleteTarget(null)
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || isDeletingProduct) return
+    const target = deleteTarget
+    setIsDeletingProduct(true)
+    try {
+      await deleteAdminProduct(target.id)
+      setProducts((prev) => prev.filter((item) => item.id !== target.id))
+      showToast(t.toasts.productDeleted(target.shortName))
+      setDeleteTarget(null)
+    } catch (err) {
+      if (err?.status === 401) {
+        onLogout?.()
+        return
+      }
+      if (import.meta.env.DEV && err?.isUnavailable) {
+        setProducts((prev) => prev.filter((item) => item.id !== target.id))
+        showToast(t.toasts.productDeleted(target.shortName))
+        setDeleteTarget(null)
+      } else {
+        showToast(err?.message || 'Failed to delete product.')
+      }
+    } finally {
+      setIsDeletingProduct(false)
+    }
   }
 
-  const handleSaveSettings = (event) => {
+  const handleSaveSettings = async (event) => {
     event.preventDefault()
-    showToast(t.toasts.contactSaved)
+    if (isSavingSettings) return
+    setIsSavingSettings(true)
+    try {
+      const response = await updateAdminSettings(settings)
+      if (response?.settings) setSettings(response.settings)
+      showToast(t.toasts.contactSaved)
+    } catch (err) {
+      if (err?.status === 401) {
+        onLogout?.()
+        return
+      }
+      if (import.meta.env.DEV && err?.isUnavailable) {
+        showToast(t.toasts.contactSaved)
+      } else {
+        showToast(err?.message || 'Failed to save contact settings.')
+      }
+    } finally {
+      setIsSavingSettings(false)
+    }
   }
 
-  const handleToggleInquiryStatus = (inquiryId) => {
+  const handleToggleInquiryStatus = async (inquiryId) => {
+    const target = inquiries.find((item) => item.id === inquiryId)
+    if (!target) return
+    const nextStatus = target.status === 'new' ? 'replied' : 'new'
+
     setInquiries((prev) =>
-      prev.map((item) =>
-        item.id === inquiryId
-          ? { ...item, status: item.status === 'new' ? 'replied' : 'new' }
-          : item,
-      ),
+      prev.map((item) => (item.id === inquiryId ? { ...item, status: nextStatus } : item)),
     )
-    showToast(t.toasts.inquiryUpdated)
+
+    try {
+      await updateAdminInquiryStatus(inquiryId, nextStatus)
+      showToast(t.toasts.inquiryUpdated)
+    } catch (err) {
+      if (err?.status === 401) {
+        onLogout?.()
+        return
+      }
+      if (import.meta.env.DEV && err?.isUnavailable) {
+        showToast(t.toasts.inquiryUpdated)
+      } else {
+        setInquiries((prev) =>
+          prev.map((item) => (item.id === inquiryId ? target : item)),
+        )
+        showToast(err?.message || 'Failed to update inquiry status.')
+      }
+    }
   }
 
   const handleSelectTab = (tabId) => {
@@ -951,7 +1115,7 @@ function AdminDashboardPage({
                           >
                             {product.image ? (
                               <img
-                                src={product.image}
+                                src={resolveProductImage(product.image, { thumb: true })}
                                 alt={product.name}
                                 draggable={false}
                                 className={
@@ -1046,7 +1210,7 @@ function AdminDashboardPage({
                             <div className="zefa-admin-thumb flex h-22 w-22 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1.5">
                               {product.image ? (
                                 <img
-                                  src={product.image}
+                                  src={resolveProductImage(product.image, { thumb: true })}
                                   alt={product.name}
                                   draggable={false}
                                   className={
@@ -1134,6 +1298,7 @@ function AdminDashboardPage({
                   key={editingProduct?.id || 'create-product'}
                   lang={lang}
                   product={editingProduct}
+                  isSaving={isSavingProduct}
                   onCancel={handleCloseProductForm}
                   onSave={handleSaveProduct}
                 />
@@ -1231,7 +1396,7 @@ function AdminDashboardPage({
                               <div className="zefa-admin-thumb flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1">
                                 {item.image ? (
                                   <img
-                                    src={item.image}
+                                    src={resolveProductImage(item.image, { thumb: true })}
                                     alt={item.shortName}
                                     className={
                                       item.imageMode === 'cover'
@@ -1498,9 +1663,13 @@ function AdminDashboardPage({
                     <div className="flex justify-end border-t border-gold-primary/14 pt-5">
                       <button
                         type="submit"
-                        className="zefa-btn-gold cursor-pointer rounded-xl px-6 py-3 text-xs font-semibold tracking-[0.04em]"
+                        disabled={isSavingSettings}
+                        className="zefa-btn-gold inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-3 text-xs font-semibold tracking-[0.04em] disabled:opacity-75"
                       >
-                        {t.contact.saveButton}
+                        {isSavingSettings ? (
+                          <span className="zefa-btn-spinner" aria-hidden="true" />
+                        ) : null}
+                        <span>{t.contact.saveButton}</span>
                       </button>
                     </div>
                   </form>
@@ -1745,8 +1914,9 @@ function AdminDashboardPage({
               </button>
               <button
                 type="button"
+                disabled={isDeletingProduct}
                 onClick={handleConfirmDelete}
-                className="zefa-admin-danger-solid cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold"
+                className="zefa-admin-danger-solid cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-70"
               >
                 {t.deleteModal.confirm}
               </button>

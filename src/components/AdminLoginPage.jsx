@@ -2,6 +2,7 @@ import { useState } from 'react'
 import logoImg from '../assets/logo.png'
 import { ADMIN_I18N } from '../data/adminI18n'
 import { ADMIN_DEMO_CREDENTIALS } from '../data/adminSeedData'
+import { loginAdmin } from '../lib/apiClient'
 
 function AdminLoginPage({
   lang = 'en',
@@ -30,25 +31,47 @@ function AdminLoginPage({
 
     setIsSubmitting(true)
 
-    // Preload dashboard chunk while verifying so there is zero flash on route switch
+    // Preload dashboard chunk while authenticating so there is zero flash on route switch
     const preloadPromise = Promise.resolve(onPrepareDashboard?.()).catch(() => {})
-    const minFeedbackDelay = new Promise((resolve) => window.setTimeout(resolve, 520))
+    const minFeedbackDelay = new Promise((resolve) => window.setTimeout(resolve, 420))
 
-    await Promise.all([preloadPromise, minFeedbackDelay])
-
-    if (
-      normalizedEmail === ADMIN_DEMO_CREDENTIALS.email &&
-      password === ADMIN_DEMO_CREDENTIALS.password
-    ) {
+    try {
+      const [authResult] = await Promise.all([
+        loginAdmin({ email: normalizedEmail, password, rememberMe }),
+        preloadPromise,
+        minFeedbackDelay,
+      ])
       onLoginSuccess?.({
-        email: ADMIN_DEMO_CREDENTIALS.email,
-        displayName: ADMIN_DEMO_CREDENTIALS.displayName,
-        role: ADMIN_DEMO_CREDENTIALS.role,
+        email: authResult.user.email,
+        displayName: authResult.user.displayName,
+        role: authResult.user.role,
         rememberMe,
       })
-    } else {
+    } catch (err) {
+      await Promise.all([preloadPromise, minFeedbackDelay])
+
+      // Graceful local Vite dev fallback only when Cloudflare Functions are not running locally
+      if (import.meta.env.DEV && err?.isUnavailable) {
+        if (
+          normalizedEmail === ADMIN_DEMO_CREDENTIALS.email &&
+          password === ADMIN_DEMO_CREDENTIALS.password
+        ) {
+          onLoginSuccess?.({
+            email: ADMIN_DEMO_CREDENTIALS.email,
+            displayName: ADMIN_DEMO_CREDENTIALS.displayName,
+            role: ADMIN_DEMO_CREDENTIALS.role,
+            rememberMe,
+          })
+          return
+        }
+      }
+
       setIsSubmitting(false)
-      setErrorMsg(copy.invalidError)
+      if (err?.status === 503) {
+        setErrorMsg(err.message)
+      } else {
+        setErrorMsg(copy.invalidError)
+      }
     }
   }
 
@@ -231,31 +254,33 @@ function AdminLoginPage({
             </div>
           </form>
 
-          {/* Preview Helper Box */}
-          <div className="zefa-admin-subpanel mt-7 rounded-xl p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[10.5px] font-semibold tracking-[0.16em] text-gold-light uppercase">
-                {copy.previewMode}
-              </span>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={handleFillDemo}
-                className="cursor-pointer text-[11px] font-medium text-gold-champagne underline underline-offset-4 transition-opacity hover:opacity-80 disabled:opacity-50"
-              >
-                {copy.autoFill}
-              </button>
+          {/* Local Dev Preview Helper Box (Hidden in Production) */}
+          {import.meta.env.DEV ? (
+            <div className="zefa-admin-subpanel mt-7 rounded-xl p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10.5px] font-semibold tracking-[0.16em] text-gold-light uppercase">
+                  {copy.previewMode}
+                </span>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleFillDemo}
+                  className="cursor-pointer text-[11px] font-medium text-gold-champagne underline underline-offset-4 transition-opacity hover:opacity-80 disabled:opacity-50"
+                >
+                  {copy.autoFill}
+                </button>
+              </div>
+              <div className="mt-2 space-y-1 text-[11.5px] text-sand/85">
+                <p>
+                  {copy.emailHint}: <code className="text-cream">{ADMIN_DEMO_CREDENTIALS.email}</code>
+                </p>
+                <p>
+                  {copy.passwordHint}:{' '}
+                  <code className="text-cream">{ADMIN_DEMO_CREDENTIALS.password}</code>
+                </p>
+              </div>
             </div>
-            <div className="mt-2 space-y-1 text-[11.5px] text-sand/85">
-              <p>
-                {copy.emailHint}: <code className="text-cream">{ADMIN_DEMO_CREDENTIALS.email}</code>
-              </p>
-              <p>
-                {copy.passwordHint}:{' '}
-                <code className="text-cream">{ADMIN_DEMO_CREDENTIALS.password}</code>
-              </p>
-            </div>
-          </div>
+          ) : null}
         </div>
       </main>
 

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ADMIN_I18N } from '../data/adminI18n'
+import { resolveProductImage } from '../data/productAssets'
 import CustomSelect from './CustomSelect'
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 // 2 MB
@@ -105,7 +106,13 @@ function createInitialForm(product) {
   }
 }
 
-function AdminProductFormPage({ lang = 'en', product, onCancel, onSave }) {
+function AdminProductFormPage({
+  lang = 'en',
+  product,
+  isSaving = false,
+  onCancel,
+  onSave,
+}) {
   const copy = (ADMIN_I18N[lang] || ADMIN_I18N.en).productForm
   const isEditing = Boolean(product)
   const fileInputRef = useRef(null)
@@ -257,7 +264,7 @@ function AdminProductFormPage({ lang = 'en', product, onCancel, onSave }) {
                 <p className="text-xs font-medium text-gold-light">{copy.optimizingPhoto}</p>
               ) : form.image ? (
                 <img
-                  src={form.image}
+                  src={resolveProductImage(form.image)}
                   alt={form.name || copy.photoLabel}
                   className={
                     form.imageMode === 'cover'
@@ -615,16 +622,19 @@ function AdminProductFormPage({ lang = 'en', product, onCancel, onSave }) {
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
             <button
               type="button"
+              disabled={isSaving}
               onClick={onCancel}
-              className="zefa-admin-ghost-btn cursor-pointer rounded-xl px-5 py-3 text-xs font-medium"
+              className="zefa-admin-ghost-btn cursor-pointer rounded-xl px-5 py-3 text-xs font-medium disabled:opacity-60"
             >
               {copy.cancel}
             </button>
             <button
               type="submit"
-              className="zefa-btn-gold cursor-pointer rounded-xl px-6 py-3 text-xs font-semibold tracking-[0.03em]"
+              disabled={isSaving || isProcessingPhoto}
+              className="zefa-btn-gold inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-3 text-xs font-semibold tracking-[0.03em] disabled:cursor-not-allowed disabled:opacity-75"
             >
-              {isEditing ? copy.saveChanges : copy.saveProduct}
+              {isSaving ? <span className="zefa-btn-spinner" aria-hidden="true" /> : null}
+              <span>{isEditing ? copy.saveChanges : copy.saveProduct}</span>
             </button>
           </div>
         </div>

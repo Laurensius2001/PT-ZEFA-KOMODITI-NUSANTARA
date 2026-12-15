@@ -24,8 +24,13 @@ const FOOTER_COPY = {
 
 const CURRENT_YEAR = new Date().getFullYear()
 
-function Footer({ lang = 'en' }) {
+function Footer({ lang = 'en', settings = null }) {
   const copy = FOOTER_COPY[lang] || FOOTER_COPY.en
+  const addressDisplay =
+    lang === 'id' ? settings?.addressId || copy.address : settings?.addressEn || copy.address
+  const phoneDisplay = settings?.phone || '+62895637479952'
+  const phoneHref = `tel:${phoneDisplay.replace(/\s+/g, '')}`
+  const emailDisplay = settings?.email?.trim() || ''
 
   return (
     <footer className="zefa-footer relative mt-0">
@@ -72,7 +77,7 @@ function Footer({ lang = 'en' }) {
                   />
                   <circle cx="10" cy="8" r="2" stroke="currentColor" strokeWidth="1.4" />
                 </svg>
-                <span>{copy.address}</span>
+                <span>{addressDisplay}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <svg
@@ -89,12 +94,45 @@ function Footer({ lang = 'en' }) {
                   />
                 </svg>
                 <a
-                  href="tel:+62895637479952"
+                  href={phoneHref}
                   className="transition-colors hover:text-gold-champagne"
                 >
-                  +62895637479952
+                  {phoneDisplay}
                 </a>
               </li>
+              {emailDisplay ? (
+                <li className="flex items-center gap-2.5">
+                  <svg
+                    className="h-4 w-4 shrink-0 text-gold-light"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="2.5"
+                      y="4.5"
+                      width="15"
+                      height="11"
+                      rx="1.8"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                    />
+                    <path
+                      d="m3.5 6 6.5 4.8L16.5 6"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <a
+                    href={`mailto:${emailDisplay}`}
+                    className="transition-colors hover:text-gold-champagne"
+                  >
+                    {emailDisplay}
+                  </a>
+                </li>
+              ) : null}
             </ul>
           </div>
 

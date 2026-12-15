@@ -1,9 +1,3 @@
-import produkPke from '../assets/produk/produk-1.webp'
-import produkBriket from '../assets/produk/produk-2.webp'
-import produkCharcoal from '../assets/produk/produk-3.webp'
-import produkAgarwood from '../assets/produk/produk-4.webp'
-import produkGreenbeans from '../assets/produk/produk-5.webp'
-
 export const ADMIN_DEMO_CREDENTIALS = {
   email: 'admin@zefakomoditi.com',
   password: 'zefa2026',
@@ -32,7 +26,7 @@ export const INITIAL_ADMIN_PRODUCTS = [
     specApplicationId: 'Formulasi pakan ternak & nutrisi hewan',
     specHandlingEn: 'Export sacks & bulk container',
     specHandlingId: 'Karung ekspor & kontainer curah',
-    image: produkPke,
+    image: 'builtin:pke',
     imageMode: 'cover',
     active: true,
     updatedAt: '14 Des 2026',
@@ -57,7 +51,7 @@ export const INITIAL_ADMIN_PRODUCTS = [
     specApplicationId: 'Roastery komersial & spesialti',
     specHandlingEn: 'Natural burlap export sacks',
     specHandlingId: 'Karung goni standar ekspor',
-    image: produkGreenbeans,
+    image: 'builtin:greenbeans',
     imageMode: 'contain',
     active: true,
     updatedAt: '14 Des 2026',
@@ -82,7 +76,7 @@ export const INITIAL_ADMIN_PRODUCTS = [
     specApplicationId: 'Penyulingan oud, dupa & wewangian',
     specHandlingEn: 'Graded moisture-controlled lots',
     specHandlingId: 'Lot terseleksi terkendali kelembapan',
-    image: produkAgarwood,
+    image: 'builtin:agarwood',
     imageMode: 'contain',
     active: true,
     updatedAt: '14 Des 2026',
@@ -107,7 +101,7 @@ export const INITIAL_ADMIN_PRODUCTS = [
     specApplicationId: 'Bahan karbon aktif & bahan bakar industri',
     specHandlingEn: 'Screened bulk & woven bags',
     specHandlingId: 'Curah terayak & karung ekspor',
-    image: produkCharcoal,
+    image: 'builtin:charcoal',
     imageMode: 'contain',
     active: true,
     updatedAt: '14 Des 2026',
@@ -132,7 +126,7 @@ export const INITIAL_ADMIN_PRODUCTS = [
     specApplicationId: 'Shisha, BBQ & bahan bakar bersih',
     specHandlingEn: 'Export cartons & private packing',
     specHandlingId: 'Karton ekspor & kemasan kustom',
-    image: produkBriket,
+    image: 'builtin:briket',
     imageMode: 'contain',
     active: true,
     updatedAt: '14 Des 2026',

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { submitPublicInquiry } from '../lib/apiClient'
 import CustomSelect from './CustomSelect'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -22,6 +23,7 @@ const CONTACT_COPY = {
     infoLabels: {
       location: 'Office Location',
       phone: 'Direct Telephone',
+      email: 'Official Email',
     },
     locationValue: 'Depok, West Java, Indonesia',
     form: {
@@ -50,6 +52,7 @@ const CONTACT_COPY = {
     infoLabels: {
       location: 'Lokasi Perusahaan',
       phone: 'Telepon Langsung',
+      email: 'Email Resmi',
     },
     locationValue: 'Depok, Jawa Barat, Indonesia',
     form: {
@@ -75,11 +78,27 @@ const CONTACT_COPY = {
 
 function ContactSection({
   lang = 'en',
+  products = null,
+  settings = null,
   selectedCommodity = COMMODITY_OPTIONS[0],
   onCommodityChange,
 }) {
   const sectionRef = useRef(null)
   const copy = CONTACT_COPY[lang] || CONTACT_COPY.en
+
+  const phoneDisplay = settings?.phone || '+62895637479952'
+  const phoneHref = `tel:${phoneDisplay.replace(/\s+/g, '')}`
+  const emailDisplay = settings?.email?.trim() || ''
+  const locationDisplay =
+    lang === 'id'
+      ? settings?.addressId || copy.locationValue
+      : settings?.addressEn || copy.locationValue
+
+  const commodityOptions = useMemo(() => {
+    if (!Array.isArray(products) || products.length === 0) return COMMODITY_OPTIONS
+    const names = products.map((item) => item.name)
+    return [...names, 'Multiple Commodities']
+  }, [products])
 
   const [formState, setFormState] = useState({
     name: '',
@@ -88,6 +107,7 @@ function ContactSection({
     volume: '',
     message: '',
   })
+  const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
   useEffect(() => {
@@ -123,9 +143,25 @@ function ContactSection({
     setFormState((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    setSubmitted(true)
+    if (submitting) return
+    setSubmitting(true)
+    try {
+      await submitPublicInquiry({
+        name: formState.name,
+        company: formState.company,
+        email: formState.email,
+        commodity: selectedCommodity || commodityOptions[0],
+        volume: formState.volume,
+        message: formState.message,
+      })
+    } catch {
+      // Allow graceful local completion if running Vite without Cloudflare Functions
+    } finally {
+      setSubmitting(false)
+      setSubmitted(true)
+    }
   }
 
   const handleReset = () => {
@@ -137,7 +173,7 @@ function ContactSection({
       volume: '',
       message: '',
     })
-    onCommodityChange?.(COMMODITY_OPTIONS[0])
+    onCommodityChange?.(commodityOptions[0])
   }
 
   return (
@@ -170,7 +206,7 @@ function ContactSection({
                   {copy.infoLabels.location}
                 </dt>
                 <dd className="mt-1.5 text-base font-normal text-cream">
-                  {copy.locationValue}
+                  {locationDisplay}
                 </dd>
               </div>
 
@@ -180,13 +216,29 @@ function ContactSection({
                 </dt>
                 <dd className="mt-1.5">
                   <a
-                    href="tel:+62895637479952"
+                    href={phoneHref}
                     className="zefa-contact-link inline-block text-base font-normal text-cream"
                   >
-                    +62895637479952
+                    {phoneDisplay}
                   </a>
                 </dd>
               </div>
+
+              {emailDisplay ? (
+                <div className="border-b border-gold-primary/14 py-5">
+                  <dt className="text-[10.5px] tracking-[0.2em] text-gold-antique uppercase">
+                    {copy.infoLabels.email}
+                  </dt>
+                  <dd className="mt-1.5">
+                    <a
+                      href={`mailto:${emailDisplay}`}
+                      className="zefa-contact-link inline-block text-base font-normal text-cream"
+                    >
+                      {emailDisplay}
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
             </dl>
           </div>
 
@@ -199,7 +251,7 @@ function ContactSection({
                   {copy.form.successTitle}
                 </h3>
                 <p className="mt-4 max-w-xl text-sm leading-[1.85] font-light text-sand/90 sm:text-[15.5px]">
-                  {copy.form.successBody}
+                  {copy.form.successBody.replace('+62895637479952', phoneDisplay)}
                 </p>
                 <button
                   type="button"
@@ -281,8 +333,8 @@ function ContactSection({
                     <CustomSelect
                       id="zefa-commodity"
                       variant="line"
-                      value={selectedCommodity || COMMODITY_OPTIONS[0]}
-                      options={COMMODITY_OPTIONS}
+                      value={selectedCommodity || commodityOptions[0]}
+                      options={commodityOptions}
                       onChange={(nextVal) => onCommodityChange?.(nextVal)}
                       className="mt-1"
                     />
@@ -329,23 +381,33 @@ function ContactSection({
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="zefa-btn-gold inline-flex cursor-pointer items-center gap-3 rounded-xl px-8 py-3.5 text-sm font-semibold tracking-[0.04em]"
+                    disabled={submitting}
+                    className="zefa-btn-gold inline-flex cursor-pointer items-center gap-3 rounded-xl px-8 py-3.5 text-sm font-semibold tracking-[0.04em] disabled:opacity-75"
                   >
-                    <span>{copy.form.submit}</span>
-                    <svg
-                      className="h-4 w-4"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M3.5 8h9m0 0L9 4.5M12.5 8L9 11.5"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    {submitting ? (
+                      <>
+                        <span className="zefa-btn-spinner" aria-hidden="true" />
+                        <span>{lang === 'id' ? 'Mengirim...' : 'Sending...'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>{copy.form.submit}</span>
+                        <svg
+                          className="h-4 w-4"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M3.5 8h9m0 0L9 4.5M12.5 8L9 11.5"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </>
+                    )}
                   </button>
                 </div>
               </form>

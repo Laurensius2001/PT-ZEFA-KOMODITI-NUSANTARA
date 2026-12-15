@@ -1,10 +1,28 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
+import { resolveProductCardVariant, resolveProductImage } from '../data/productAssets'
 import produkPke from '../assets/produk/produk-1-sm.webp'
 import produkBriket from '../assets/produk/produk-2-sm.webp'
 import produkCharcoal from '../assets/produk/produk-3-sm.webp'
 import produkAgarwood from '../assets/produk/produk-4-sm.webp'
 import produkGreenbeans from '../assets/produk/produk-5-sm.webp'
+
+const CURATED_CARD_SUBTITLES = {
+  en: {
+    pke: 'Brown pellets • Animal feed ingredient',
+    greenbeans: 'Raw unroasted green coffee beans • Specialty grade',
+    agarwood: 'Dark brown agarwood wood chunks • Premium oud',
+    charcoal: 'Black charcoal • High carbon • Low ash',
+    briket: 'Square Cube Briquettes • Activated Carbon Quality',
+  },
+  id: {
+    pke: 'Bungkil inti sawit • Bahan baku pakan ternak',
+    greenbeans: 'Biji kopi hijau mentah pilihan • Kualitas spesialti',
+    agarwood: 'Potongan kayu gaharu cokelat gelap • Oud premium',
+    charcoal: 'Arang tempurung kelapa • Karbon tinggi • Abu rendah',
+    briket: 'Briket kubus presisi • Kualitas karbon aktif',
+  },
+}
 
 const PRODUCTS_DATA = {
   en: {
@@ -91,12 +109,26 @@ const PRODUCTS_DATA = {
   },
 }
 
-function ProductsSection({ lang = 'en', onInspectProduct }) {
+function ProductsSection({ lang = 'en', products = null, onInspectProduct }) {
   const sectionRef = useRef(null)
   const [activeIndex, setActiveIndex] = useState(0)
 
   const copy = PRODUCTS_DATA[lang] || PRODUCTS_DATA.en
-  const total = copy.items.length
+  const items = useMemo(() => {
+    if (!Array.isArray(products) || products.length === 0) return copy.items
+    const subtitleMap = CURATED_CARD_SUBTITLES[lang] || CURATED_CARD_SUBTITLES.en
+    return products.slice(0, 5).map((item) => ({
+      id: item.id,
+      name: item.shortName || item.name,
+      description:
+        subtitleMap[item.id] ||
+        (lang === 'id' ? item.categoryId || item.summaryId : item.categoryEn || item.summaryEn),
+      image: resolveProductImage(item.image, { thumb: true }),
+      imgVariant: resolveProductCardVariant(item),
+    }))
+  }, [products, copy.items, lang])
+
+  const total = items.length
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -206,7 +238,7 @@ function ProductsSection({ lang = 'en', onInspectProduct }) {
 
           {/* Right 5 Commodity Cards (Horizontal rows on mobile, 5-col studio cards on desktop) */}
           <div className="grid flex-1 grid-cols-1 gap-2.5 md:grid-cols-3 md:gap-3.5 lg:grid-cols-5">
-            {copy.items.map((product, index) => {
+            {items.map((product, index) => {
               const isActive = index === activeIndex
               return (
                 <article

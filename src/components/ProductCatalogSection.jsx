@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { resolveProductImage } from '../data/productAssets'
 import produkPke from '../assets/produk/produk-1.webp'
 import produkBriket from '../assets/produk/produk-2.webp'
 import produkCharcoal from '../assets/produk/produk-3.webp'
@@ -220,6 +221,7 @@ const CATALOG_DATA = {
 
 function ProductCatalogSection({
   lang = 'en',
+  products = null,
   activeProductId = 'pke',
   onActiveProductChange,
   onSelectForQuote,
@@ -234,8 +236,34 @@ function ProductCatalogSection({
   }, [onActiveProductChange])
 
   const copy = CATALOG_DATA[lang] || CATALOG_DATA.en
+  const catalogItems = useMemo(() => {
+    if (!Array.isArray(products) || products.length === 0) return copy.items
+    const isId = lang === 'id'
+    return products.map((item, idx) => ({
+      id: item.id,
+      code: String(idx + 1).padStart(2, '0'),
+      name: item.name,
+      shortName: item.shortName || item.name,
+      category: isId ? item.categoryId || item.categoryEn : item.categoryEn || item.categoryId,
+      image: resolveProductImage(item.image, { thumb: false }),
+      isPkm: item.imageMode === 'cover',
+      summary: isId ? item.summaryId || item.summaryEn : item.summaryEn || item.summaryId,
+      details: isId ? item.detailsId || item.detailsEn : item.detailsEn || item.detailsId,
+      specs: {
+        form: isId ? item.specFormId || item.specFormEn : item.specFormEn || item.specFormId,
+        application: isId
+          ? item.specApplicationId || item.specApplicationEn
+          : item.specApplicationEn || item.specApplicationId,
+        handling: isId
+          ? item.specHandlingId || item.specHandlingEn
+          : item.specHandlingEn || item.specHandlingId,
+      },
+    }))
+  }, [products, copy.items, lang])
+
+  const productIdsKey = catalogItems.map((item) => item.id).join(',')
   const activeProduct =
-    copy.items.find((item) => item.id === activeProductId) || copy.items[0]
+    catalogItems.find((item) => item.id === activeProductId) || catalogItems[0]
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -275,7 +303,7 @@ function ProductCatalogSection({
     }, sectionRef)
 
     return () => ctx.revert()
-  }, [])
+  }, [productIdsKey])
 
   const handleQuoteRequest = (productName) => {
     if (onSelectForQuote) {
@@ -419,7 +447,7 @@ function ProductCatalogSection({
           <div data-catalog-reveal className="lg:col-span-6 lg:pt-4">
             {/* Mobile Collapsible Accordion (< lg) */}
             <div ref={mobileListRef} className="lg:hidden">
-              {copy.items.map((product) => {
+              {catalogItems.map((product) => {
                 const isOpen =
                   product.id === activeProduct.id && closedForId !== product.id
                 return (
@@ -537,7 +565,7 @@ function ProductCatalogSection({
 
             {/* Desktop Scrolling Editorial Index List (>= lg — Unchanged) */}
             <div className="hidden lg:block">
-              {copy.items.map((product) => {
+              {catalogItems.map((product) => {
                 const isSelected = product.id === activeProduct.id
                 return (
                   <article

@@ -14,6 +14,11 @@ import SustainabilitySection from './components/SustainabilitySection'
 import ExportSection from './components/ExportSection'
 import ContactSection from './components/ContactSection'
 import Footer from './components/Footer'
+import {
+  fetchAdminSession,
+  fetchPublicSiteData,
+  logoutAdmin,
+} from './lib/apiClient'
 
 const loadAdminLogin = () => import('./components/AdminLoginPage')
 const loadAdminDashboard = () => import('./components/AdminDashboardPage')
@@ -52,7 +57,8 @@ function getInitialAdminLang() {
   return 'en'
 }
 
-function getInitialAdminSession() {
+function getInitialDevSession() {
+  if (!import.meta.env.DEV) return null
   try {
     const raw =
       window.sessionStorage.getItem(SESSION_STORAGE_KEY) ||
@@ -68,10 +74,38 @@ function getInitialAdminSession() {
 
 function PublicLandingPage({ theme, onToggleTheme }) {
   const [lang, setLang] = useState('en')
+  const [publicProducts, setPublicProducts] = useState(null)
+  const [publicSettings, setPublicSettings] = useState(null)
   const [focusedCatalogProduct, setFocusedCatalogProduct] = useState('pke')
   const [selectedQuoteCommodity, setSelectedQuoteCommodity] = useState(
     'Palm Kernel Expeller / Palm Kernel Meal (PKM)',
   )
+
+  useEffect(() => {
+    let cancelled = false
+    fetchPublicSiteData()
+      .then((data) => {
+        if (cancelled) return
+        if (Array.isArray(data?.products) && data.products.length > 0) {
+          setPublicProducts(data.products)
+          setFocusedCatalogProduct((prev) =>
+            data.products.some((p) => p.id === prev) ? prev : data.products[0].id,
+          )
+          setSelectedQuoteCommodity((prev) =>
+            data.products.some((p) => p.name === prev) ? prev : data.products[0].name,
+          )
+        }
+        if (data?.settings) {
+          setPublicSettings(data.settings)
+        }
+      })
+      .catch(() => {
+        // Silently keep bundled default seed data when running without Cloudflare Functions
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
@@ -152,11 +186,13 @@ function PublicLandingPage({ theme, onToggleTheme }) {
         <HeroSection lang={lang} theme={theme} />
         <ProductsSection
           lang={lang}
+          products={publicProducts}
           onInspectProduct={setFocusedCatalogProduct}
         />
         <WhyChooseSection lang={lang} />
         <ProductCatalogSection
           lang={lang}
+          products={publicProducts}
           activeProductId={focusedCatalogProduct}
           onActiveProductChange={setFocusedCatalogProduct}
           onSelectForQuote={setSelectedQuoteCommodity}
@@ -166,11 +202,13 @@ function PublicLandingPage({ theme, onToggleTheme }) {
         <ExportSection lang={lang} theme={theme} />
         <ContactSection
           lang={lang}
+          products={publicProducts}
+          settings={publicSettings}
           selectedCommodity={selectedQuoteCommodity}
           onCommodityChange={setSelectedQuoteCommodity}
         />
       </main>
-      <Footer lang={lang} />
+      <Footer lang={lang} settings={publicSettings} />
     </div>
   )
 }
@@ -201,7 +239,16 @@ function App() {
   const [pathname, setPathname] = useState(() =>
     normalizePath(window.location.pathname),
   )
-  const [adminSession, setAdminSession] = useState(getInitialAdminSession)
+  const [adminSession, setAdminSession] = useState(getInitialDevSession)
+  const [sessionChecked, setSessionChecked] = useState(() => {
+    const initialPath = normalizePath(window.location.pathname)
+    return !(
+      initialPath === '/login' ||
+      initialPath === '/admin' ||
+      initialPath.startsWith('/admin/') ||
+      initialPath === '/dashboard'
+    )
+  })
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -228,6 +275,41 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
+  const isLoginRoute = pathname === '/login'
+  const isAdminRoute =
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/dashboard'
+
+  // Verify real D1 HttpOnly cookie session when entering /login or /admin
+  useEffect(() => {
+    if (!isLoginRoute && !isAdminRoute) return
+    if (sessionChecked) return
+
+    let cancelled = false
+    fetchAdminSession()
+      .then((data) => {
+        if (cancelled) return
+        if (data?.user) {
+          setAdminSession(data.user)
+        } else {
+          setAdminSession(null)
+        }
+        setSessionChecked(true)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (!(import.meta.env.DEV && err?.isUnavailable)) {
+          setAdminSession(null)
+        }
+        setSessionChecked(true)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isLoginRoute, isAdminRoute, sessionChecked])
+
   const navigate = useCallback((to, { replace = false } = {}) => {
     const nextPath = normalizePath(to)
     if (replace) {
@@ -251,17 +333,20 @@ function App() {
     ({ email, displayName, role, rememberMe }) => {
       const sessionPayload = { email, displayName, role }
       setAdminSession(sessionPayload)
-      try {
-        const serialized = JSON.stringify(sessionPayload)
-        if (rememberMe) {
-          window.localStorage.setItem(SESSION_STORAGE_KEY, serialized)
-          window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
-        } else {
-          window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialized)
-          window.localStorage.removeItem(SESSION_STORAGE_KEY)
+      setSessionChecked(true)
+      if (import.meta.env.DEV) {
+        try {
+          const serialized = JSON.stringify(sessionPayload)
+          if (rememberMe) {
+            window.localStorage.setItem(SESSION_STORAGE_KEY, serialized)
+            window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+          } else {
+            window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialized)
+            window.localStorage.removeItem(SESSION_STORAGE_KEY)
+          }
+        } catch {
+          // Ignore storage write errors
         }
-      } catch {
-        // Ignore storage write errors
       }
       navigate('/admin', { replace: true })
     },
@@ -269,7 +354,9 @@ function App() {
   )
 
   const handleLogout = useCallback(() => {
+    logoutAdmin().catch(() => {})
     setAdminSession(null)
+    setSessionChecked(true)
     try {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
       window.localStorage.removeItem(SESSION_STORAGE_KEY)
@@ -279,28 +366,27 @@ function App() {
     navigate('/login', { replace: true })
   }, [navigate])
 
-  const isLoginRoute = pathname === '/login'
-  const isAdminRoute =
-    pathname === '/admin' ||
-    pathname.startsWith('/admin/') ||
-    pathname === '/dashboard'
-
-  // Sync URL bar cleanly if an unauthenticated visitor hits /admin directly or a signed-in user hits /login
+  // Sync URL bar cleanly once session check completes
   useEffect(() => {
+    if (!sessionChecked) return
     if (isAdminRoute && !adminSession) {
       window.history.replaceState(null, '', '/login')
     } else if (isLoginRoute && adminSession) {
       window.history.replaceState(null, '', '/admin')
     }
-  }, [isAdminRoute, isLoginRoute, adminSession])
+  }, [sessionChecked, isAdminRoute, isLoginRoute, adminSession])
 
-  if (isLoginRoute || (isAdminRoute && !adminSession)) {
-    if (isLoginRoute && adminSession) {
+  if (isLoginRoute || isAdminRoute) {
+    if (!sessionChecked) {
+      return <AdminRouteFallback lang={adminLang} />
+    }
+
+    if (adminSession) {
       return (
         <Suspense fallback={<AdminRouteFallback lang={adminLang} />}>
           <AdminDashboardPage
             session={adminSession}
-            pathname="/admin"
+            pathname={isLoginRoute ? '/admin' : pathname}
             lang={adminLang}
             onToggleLang={handleToggleAdminLang}
             theme={theme}
@@ -320,24 +406,6 @@ function App() {
           onLoginSuccess={handleLoginSuccess}
           onBackHome={() => navigate('/')}
           onPrepareDashboard={loadAdminDashboard}
-        />
-      </Suspense>
-    )
-  }
-
-  if (isAdminRoute && adminSession) {
-    return (
-      <Suspense fallback={<AdminRouteFallback lang={adminLang} />}>
-        <AdminDashboardPage
-          session={adminSession}
-          pathname={pathname}
-          lang={adminLang}
-          onToggleLang={handleToggleAdminLang}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onLogout={handleLogout}
-          onViewWebsite={() => navigate('/')}
-          onNavigate={navigate}
         />
       </Suspense>
     )
