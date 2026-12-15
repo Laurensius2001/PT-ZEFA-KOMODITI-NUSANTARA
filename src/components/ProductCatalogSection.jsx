@@ -329,17 +329,31 @@ function ProductCatalogSection({
       if (!targetEl) return
 
       const rect = targetEl.getBoundingClientRect()
-      const offset = isDesktop
-        ? Math.max(110, Math.round((window.innerHeight - rect.height) * 0.45))
-        : 80
-      const targetTop = Math.max(0, rect.top + window.scrollY - offset)
+      let targetTop
+
+      if (isDesktop) {
+        const offset = Math.max(110, Math.round((window.innerHeight - rect.height) * 0.45))
+        targetTop = Math.max(0, rect.top + window.scrollY - offset)
+      } else {
+        // Subtract any still-collapsing accordion body height above targetEl so landing is pixel-exact
+        let collapsingHeightAbove = 0
+        const articles = mobileListRef.current?.querySelectorAll('article') || []
+        for (const article of articles) {
+          if (article === targetEl) break
+          const collapseBody = article.querySelector('.zefa-catalog-mobile-collapse')
+          if (collapseBody) {
+            collapsingHeightAbove += collapseBody.getBoundingClientRect().height
+          }
+        }
+        targetTop = Math.max(0, rect.top + window.scrollY - collapsingHeightAbove - 84)
+      }
 
       window.dispatchEvent(
         new CustomEvent('zefa:scrollTo', {
           detail: { top: targetTop, duration: 1.05 },
         }),
       )
-    }, 80)
+    }, 50)
 
     return () => window.clearTimeout(timer)
   }, [inspectRequest])

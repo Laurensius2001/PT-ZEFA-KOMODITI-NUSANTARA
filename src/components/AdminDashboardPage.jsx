@@ -18,6 +18,7 @@ import {
 } from '../lib/apiClient'
 import { buildInquiryReplyWhatsappUrl } from '../lib/whatsapp'
 import AdminProductFormPage from './AdminProductFormPage'
+import AdminProfilePage from './AdminProfilePage'
 
 function NavIcon({ id }) {
   if (id === 'overview') {
@@ -79,6 +80,7 @@ const TAB_ROUTE_MAP = {
   products: '/admin/products',
   contact: '/admin/contact',
   inquiries: '/admin/inquiries',
+  profile: '/admin/profile',
 }
 
 function resolveTabFromPathname(pathname) {
@@ -87,6 +89,7 @@ function resolveTabFromPathname(pathname) {
   }
   if (pathname === '/admin/contact') return 'contact'
   if (pathname === '/admin/inquiries') return 'inquiries'
+  if (pathname === '/admin/profile') return 'profile'
   return 'overview'
 }
 
@@ -98,6 +101,7 @@ function AdminDashboardPage({
   theme = 'dark',
   onToggleTheme,
   onLogout,
+  onSessionUpdate,
   onNavigate,
 }) {
   const t = ADMIN_I18N[lang] || ADMIN_I18N.en
@@ -512,12 +516,19 @@ function AdminDashboardPage({
             current: true,
           },
         ]
-      : [
-          {
-            label: navItems.find((item) => item.id === activeTab)?.label || t.nav.overview,
-            current: true,
-          },
-        ]),
+      : activeTab === 'profile'
+        ? [
+            {
+              label: t.nav.profileLink,
+              current: true,
+            },
+          ]
+        : [
+            {
+              label: navItems.find((item) => item.id === activeTab)?.label || t.nav.overview,
+              current: true,
+            },
+          ]),
   ]
 
   return (
@@ -785,6 +796,18 @@ function AdminDashboardPage({
                     </p>
                   </div>
                   <div className="mt-1.5 space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false)
+                        handleSelectTab('profile')
+                      }}
+                      className={`zefa-admin-nav-item flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium ${
+                        activeTab === 'profile' ? 'zefa-admin-nav-item--active' : ''
+                      }`}
+                    >
+                      <span>{t.nav.profileLink}</span>
+                    </button>
                     <a
                       href="/?preview=site"
                       target="_blank"
@@ -1298,6 +1321,16 @@ function AdminDashboardPage({
                   })}
                 </div>
               )}
+              {/* ===================== TAB 5: ADMIN PROFILE ===================== */}
+              {!isProductFormPage && activeTab === 'profile' ? (
+                <AdminProfilePage
+                  lang={lang}
+                  session={session}
+                  onSessionUpdate={onSessionUpdate}
+                  onNotify={showToast}
+                  onUnauthorized={onLogout}
+                />
+              ) : null}
             </div>
           </main>
         ) : (
@@ -1900,6 +1933,16 @@ function AdminDashboardPage({
                     )}
                   </div>
                 </div>
+              ) : null}
+              {/* ===================== TAB 5: ADMIN PROFILE ===================== */}
+              {!isProductFormPage && activeTab === 'profile' ? (
+                <AdminProfilePage
+                  lang={lang}
+                  session={session}
+                  onSessionUpdate={onSessionUpdate}
+                  onNotify={showToast}
+                  onUnauthorized={onLogout}
+                />
               ) : null}
             </div>
           </main>

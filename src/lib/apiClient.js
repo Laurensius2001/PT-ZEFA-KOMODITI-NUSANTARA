@@ -7,6 +7,7 @@ import {
 const DEV_PRODUCTS_KEY = 'zefa-dev-products'
 const DEV_SETTINGS_KEY = 'zefa-dev-settings'
 const DEV_INQUIRIES_KEY = 'zefa-dev-inquiries'
+const DEV_EMAIL_OTP_KEY = 'zefa-dev-email-otp'
 export const CONTENT_SYNC_CHANNEL = 'zefa-content-sync'
 
 export function notifyContentUpdated() {
@@ -265,6 +266,61 @@ export async function updateAdminInquiryStatus(id, status) {
       const updatedList = list.map((item) => (item.id === id ? { ...item, status } : item))
       writeDevStore(DEV_INQUIRIES_KEY, updatedList)
       return { inquiry: updatedList.find((item) => item.id === id) }
+    }
+    throw err
+  }
+}
+
+export async function requestAdminEmailChange({ newEmail, currentPassword }) {
+  try {
+    return await apiRequest('/api/admin/profile/email-request', {
+      method: 'POST',
+      body: JSON.stringify({ newEmail, currentPassword }),
+    })
+  } catch (err) {
+    if (import.meta.env.DEV && err?.isUnavailable) {
+      const devCode = String(Math.floor(100000 + Math.random() * 900000))
+      writeDevStore(DEV_EMAIL_OTP_KEY, { newEmail, code: devCode })
+      return { ok: true, pendingEmail: newEmail, expiresInMinutes: 10, devSimulatedCode: devCode }
+    }
+    throw err
+  }
+}
+
+export async function verifyAdminEmailChange({ code }) {
+  try {
+    return await apiRequest('/api/admin/profile/email-verify', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    })
+  } catch (err) {
+    if (import.meta.env.DEV && err?.isUnavailable) {
+      const stored = readDevStore(DEV_EMAIL_OTP_KEY, null)
+      if (!stored || stored.code !== String(code).trim()) {
+        throw new ApiError('Kode verifikasi simulasi tidak cocok.', 400, false)
+      }
+      window.localStorage.removeItem(DEV_EMAIL_OTP_KEY)
+      return {
+        user: {
+          email: stored.newEmail,
+          displayName: 'Administrator PT ZEFA',
+          role: 'Super Admin',
+        },
+      }
+    }
+    throw err
+  }
+}
+
+export async function updateAdminPassword({ currentPassword, newPassword, confirmPassword }) {
+  try {
+    return await apiRequest('/api/admin/profile/password', {
+      method: 'PUT',
+      body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+    })
+  } catch (err) {
+    if (import.meta.env.DEV && err?.isUnavailable) {
+      return { ok: true }
     }
     throw err
   }

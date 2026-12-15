@@ -206,6 +206,15 @@ const SCHEMA_STATEMENTS = [
     first_attempt_at TEXT NOT NULL,
     locked_until TEXT
   )`,
+  `CREATE TABLE IF NOT EXISTS email_change_tokens (
+    user_id TEXT PRIMARY KEY,
+    new_email TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    code_salt TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_products_sort_order ON products(sort_order ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_inquiries_created_at ON inquiries(created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires ON admin_sessions(expires_at)`,
@@ -231,6 +240,83 @@ export function generateRandomHex(byteLength = 24) {
   const bytes = new Uint8Array(byteLength)
   crypto.getRandomValues(bytes)
   return bytesToHex(bytes)
+}
+
+export function generateSixDigitOtp() {
+  const bytes = new Uint32Array(1)
+  crypto.getRandomValues(bytes)
+  return String(bytes[0] % 1000000).padStart(6, '0')
+}
+
+export async function sendVerificationEmail(env, { toEmail, code, displayName }) {
+  const senderName = 'PT ZEFA KOMODITI NUSANTARA'
+  const subject = 'Kode Verifikasi Perubahan Email Admin — PT ZEFA KOMODITI NUSANTARA'
+  const htmlContent = `
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px;background:#0b0906;color:#f4ebd8;border:1px solid #cfa55c;border-radius:12px;">
+      <p style="font-size:11px;letter-spacing:2px;color:#cfa55c;text-transform:uppercase;margin:0 0 8px;">${senderName}</p>
+      <h2 style="margin:0 0 14px;color:#f5dfa8;font-size:22px;">Verifikasi Perubahan Email Admin</h2>
+      <p style="font-size:14px;line-height:1.6;color:#d6cbb6;margin:0 0 18px;">
+        Halo ${displayName || 'Administrator'}, gunakan kode 6 digit di bawah ini untuk mengonfirmasi perubahan email akun Admin Anda. Kode berlaku selama <strong>10 menit</strong>.
+      </p>
+      <div style="text-align:center;padding:18px;background:#16110a;border:1px solid #a6895b;border-radius:10px;margin:0 0 18px;">
+        <span style="font-size:30px;font-weight:700;letter-spacing:8px;color:#f5dfa8;">${code}</span>
+      </div>
+      <p style="font-size:12px;color:#a6895b;margin:0;">
+        Jika Anda tidak meminta perubahan ini, abaikan email ini dan segera ganti kata sandi akun Admin Anda.
+      </p>
+    </div>
+  `
+
+  // Provider 1: Brevo (300 free emails/day, works with verified Gmail or custom domain)
+  if (env?.BREVO_API_KEY) {
+    const senderEmail = (env.MAIL_FROM_EMAIL || 'zefakomoditinusantara@gmail.com').trim()
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': env.BREVO_API_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: toEmail }],
+        subject,
+        htmlContent,
+      }),
+    })
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      throw new Error(`Gagal mengirim email via Brevo (${res.status}): ${errText || 'Check BREVO_API_KEY & sender email.'}`)
+    }
+    return { provider: 'brevo' }
+  }
+
+  // Provider 2: Resend (3,000 free emails/month)
+  if (env?.RESEND_API_KEY) {
+    const fromHeader = (env.MAIL_FROM_EMAIL || 'PT ZEFA Admin <onboarding@resend.dev>').trim()
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromHeader,
+        to: [toEmail],
+        subject,
+        html: htmlContent,
+      }),
+    })
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      throw new Error(`Gagal mengirim email via Resend (${res.status}): ${errText || 'Check RESEND_API_KEY.'}`)
+    }
+    return { provider: 'resend' }
+  }
+
+  throw new Error(
+    'Layanan pengirim email belum dikonfigurasi. Tambahkan BREVO_API_KEY (atau RESEND_API_KEY) + MAIL_FROM_EMAIL di Cloudflare Pages → Settings → Variables and secrets.',
+  )
 }
 
 export async function hashPassword(password, saltHex = generateRandomHex(16)) {

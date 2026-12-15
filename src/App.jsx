@@ -511,6 +511,26 @@ function App() {
     navigate('/login', { replace: true })
   }, [navigate])
 
+  const handleSessionUpdate = useCallback((updatedUser) => {
+    setAdminSession((prev) => {
+      const next = { ...(prev || {}), ...updatedUser }
+      if (import.meta.env.DEV) {
+        try {
+          const serialized = JSON.stringify(next)
+          if (window.localStorage.getItem(SESSION_STORAGE_KEY)) {
+            window.localStorage.setItem(SESSION_STORAGE_KEY, serialized)
+          }
+          if (window.sessionStorage.getItem(SESSION_STORAGE_KEY)) {
+            window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialized)
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return next
+    })
+  }, [])
+
   // Determine if an authenticated admin is trying to strip /admin/* to jump to public /
   const shouldLockAdminToConsole =
     Boolean(adminSession) && !isAdminRoute && !isLoginRoute && !isPublicPreviewTab
@@ -565,6 +585,7 @@ function App() {
           theme={theme}
           onToggleTheme={handleToggleTheme}
           onLogout={handleLogout}
+          onSessionUpdate={handleSessionUpdate}
           onNavigate={navigate}
         />
       </Suspense>
