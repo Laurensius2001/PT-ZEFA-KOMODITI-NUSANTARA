@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import CustomSelect from './CustomSelect'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -277,19 +278,14 @@ function ContactSection({
                     >
                       {copy.form.commodity}
                     </label>
-                    <select
+                    <CustomSelect
                       id="zefa-commodity"
-                      name="commodity"
+                      variant="line"
                       value={selectedCommodity || COMMODITY_OPTIONS[0]}
-                      onChange={handleChange}
-                      className="zefa-input-line mt-1 cursor-pointer"
-                    >
-                      {COMMODITY_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                      options={COMMODITY_OPTIONS}
+                      onChange={(nextVal) => onCommodityChange?.(nextVal)}
+                      className="mt-1"
+                    />
                   </div>
                 </div>
 
