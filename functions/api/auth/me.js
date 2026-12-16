@@ -11,7 +11,7 @@ export async function onRequestGet({ request, env }) {
 
   try {
     await ensureSchemaAndSeed(db, env)
-    const auth = await requireAdminSession(request, db)
+    const auth = await requireAdminSession(request, db, env)
     if (auth.errorResponse) return auth.errorResponse
     return jsonResponse({ user: auth.user }, 200)
   } catch (err) {

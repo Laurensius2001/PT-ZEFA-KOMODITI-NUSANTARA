@@ -1,9 +1,17 @@
 const SESSION_COOKIE_NAME = 'zefa_session'
 const SESSION_TTL_SHORT_MS = 24 * 60 * 60 * 1000 // 1 day
 const SESSION_TTL_LONG_MS = 14 * 24 * 60 * 60 * 1000 // 14 days
+const DEFAULT_SESSION_IDLE_MINUTES = 30
+const SESSION_ACTIVITY_TOUCH_MS = 60 * 1000 // Update D1 last_activity_at at most once per minute
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 // 2 MB
 const LOGIN_MAX_ATTEMPTS = 5
 const LOGIN_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
+
+function getSessionIdleTimeoutMs(env) {
+  const raw = Number(env?.SESSION_IDLE_MINUTES)
+  const minutes = Number.isFinite(raw) && raw >= 5 ? raw : DEFAULT_SESSION_IDLE_MINUTES
+  return minutes * 60 * 1000
+}
 
 const DEFAULT_PRODUCTS_SEED = [
   {
@@ -147,6 +155,7 @@ const SCHEMA_STATEMENTS = [
     token TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
     expires_at TEXT NOT NULL,
+    last_activity_at TEXT,
     created_at TEXT NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS products (
@@ -487,6 +496,15 @@ export async function ensureSchemaAndSeed(db, env) {
       .run()
   }
 
+  // Auto-migrate existing live D1 admin_sessions table to add last_activity_at column if missing
+  const sessionCols = await db.prepare('PRAGMA table_info(admin_sessions)').all()
+  const hasLastActivityCol = (sessionCols.results || []).some(
+    (col) => col.name === 'last_activity_at',
+  )
+  if (!hasLastActivityCol) {
+    await db.prepare('ALTER TABLE admin_sessions ADD COLUMN last_activity_at TEXT').run()
+  }
+
   const nowIso = new Date().toISOString()
 
   // Seed default site settings if missing
@@ -620,15 +638,16 @@ export async function createAdminSession(db, userId, rememberMe = true) {
 
   await db
     .prepare(
-      `INSERT INTO admin_sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)`,
+      `INSERT INTO admin_sessions (token, user_id, expires_at, last_activity_at, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
     )
-    .bind(token, userId, expiresAt, createdAt)
+    .bind(token, userId, expiresAt, createdAt, createdAt)
     .run()
 
   return { token, expiresAt }
 }
 
-export async function requireAdminSession(request, db) {
+export async function requireAdminSession(request, db, env) {
   const token = parseCookie(request, SESSION_COOKIE_NAME)
   if (!token) {
     return {
@@ -640,7 +659,8 @@ export async function requireAdminSession(request, db) {
 
   const row = await db
     .prepare(
-      `SELECT s.token, s.expires_at, u.id, u.email, u.display_name, u.role
+      `SELECT s.token, s.expires_at, s.last_activity_at, s.created_at,
+              u.id, u.email, u.display_name, u.role
        FROM admin_sessions s
        INNER JOIN admin_users u ON u.id = s.user_id
        WHERE s.token = ?`,
@@ -648,15 +668,35 @@ export async function requireAdminSession(request, db) {
     .bind(token)
     .first()
 
-  if (!row || new Date(row.expires_at).getTime() <= Date.now()) {
+  const now = Date.now()
+  const idleTimeoutMs = getSessionIdleTimeoutMs(env)
+  const lastActivityMs = row ? new Date(row.last_activity_at || row.created_at).getTime() : 0
+  const isHardExpired = !row || new Date(row.expires_at).getTime() <= now
+  const isIdleExpired = Boolean(row) && Number.isFinite(lastActivityMs) && now - lastActivityMs > idleTimeoutMs
+
+  if (isHardExpired || isIdleExpired) {
     if (row) {
       await db.prepare('DELETE FROM admin_sessions WHERE token = ?').bind(token).run()
     }
     return {
       user: null,
       token: null,
-      errorResponse: jsonResponse({ error: 'Session expired' }, 401),
+      errorResponse: jsonResponse(
+        {
+          error: isIdleExpired ? 'Session expired due to inactivity.' : 'Session expired',
+          reason: isIdleExpired ? 'idle' : 'expired',
+        },
+        401,
+        { 'Set-Cookie': buildClearSessionCookie(request) },
+      ),
     }
+  }
+
+  if (!row.last_activity_at || now - lastActivityMs >= SESSION_ACTIVITY_TOUCH_MS) {
+    await db
+      .prepare('UPDATE admin_sessions SET last_activity_at = ? WHERE token = ?')
+      .bind(new Date(now).toISOString(), token)
+      .run()
   }
 
   return {

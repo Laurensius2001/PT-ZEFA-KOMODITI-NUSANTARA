@@ -20,6 +20,8 @@ export const ADMIN_I18N = {
       passwordHint: 'Password',
       emptyError: 'Please enter both admin email and password.',
       invalidError: 'Invalid email or password. Use the preview credentials shown below.',
+      idleExpiredNotice:
+        'Your admin session ended automatically after 30 minutes of inactivity. Please sign in again.',
       footer: 'PT ZEFA KOMODITI NUSANTARA • Restricted Administrative Access',
     },
     loader: {
@@ -286,6 +288,8 @@ export const ADMIN_I18N = {
       emptyError: 'Silakan masukkan email dan kata sandi admin.',
       invalidError:
         'Email atau kata sandi tidak sesuai. Gunakan akun pratinjau UI yang tertera di bawah.',
+      idleExpiredNotice:
+        'Sesi admin berakhir otomatis setelah 30 menit tidak ada aktivitas. Silakan masuk kembali.',
       footer: 'PT ZEFA KOMODITI NUSANTARA • Akses Administrasi Internal',
     },
     loader: {

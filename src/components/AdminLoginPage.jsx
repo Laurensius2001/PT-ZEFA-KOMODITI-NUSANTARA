@@ -6,6 +6,7 @@ import { loginAdmin } from '../lib/apiClient'
 
 function AdminLoginPage({
   lang = 'en',
+  sessionNotice = '',
   onLoginSuccess,
   onBackHome,
   onPrepareDashboard,
@@ -112,6 +113,30 @@ function AdminLoginPage({
 
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="mt-7 space-y-5" noValidate>
+            {sessionNotice === 'idle' && !errorMsg ? (
+              <div
+                role="status"
+                className="zefa-admin-subpanel flex items-start gap-2.5 rounded-xl border border-gold-primary/35 px-4 py-3 text-xs leading-relaxed text-gold-champagne"
+              >
+                <svg
+                  className="mt-0.5 h-4 w-4 shrink-0 text-gold-light"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.4" />
+                  <path
+                    d="M10 6v4.2l2.6 1.6"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>{copy.idleExpiredNotice}</span>
+              </div>
+            ) : null}
+
             {errorMsg ? (
               <div
                 role="alert"

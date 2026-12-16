@@ -32,9 +32,14 @@ gsap.config({ force3D: true })
 
 const SESSION_STORAGE_KEY = 'zefa-admin-session'
 const ADMIN_LANG_STORAGE_KEY = 'zefa-admin-lang'
-const ADMIN_ACTIVE_HINT_KEY = 'zefa-admin-logged-in'
+const LEGACY_ADMIN_ACTIVE_HINT_KEY = 'zefa-admin-logged-in'
+const ADMIN_TAB_LOCK_KEY = 'zefa-admin-tab-locked'
 const PUBLIC_PREVIEW_TAB_KEY = 'zefa-public-preview-tab'
+const LAST_ACTIVITY_KEY = 'zefa-admin-last-activity'
 const AUTH_SYNC_CHANNEL = 'zefa-auth-sync'
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000 // 30 minutes auto-logout on inactivity
+const IDLE_CHECK_INTERVAL_MS = 15 * 1000 // Check every 15s
+const ACTIVITY_WRITE_THROTTLE_MS = 10 * 1000 // Persist activity at most every 10s
 
 function normalizePath(rawPath) {
   if (!rawPath || rawPath === '/') return '/'
@@ -61,9 +66,47 @@ function getInitialAdminLang() {
   return 'en'
 }
 
+function readLastActivityAt() {
+  try {
+    const raw = window.localStorage.getItem(LAST_ACTIVITY_KEY)
+    const ts = Number(raw)
+    return Number.isFinite(ts) && ts > 0 ? ts : 0
+  } catch {
+    return 0
+  }
+}
+
+function writeLastActivityAt(ts = Date.now()) {
+  try {
+    window.localStorage.setItem(LAST_ACTIVITY_KEY, String(ts))
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+function clearLastActivityAt() {
+  try {
+    window.localStorage.removeItem(LAST_ACTIVITY_KEY)
+  } catch {
+    // Ignore storage clear errors
+  }
+}
+
+function isIdleExpiredNow() {
+  const lastAt = readLastActivityAt()
+  if (!lastAt) return false
+  return Date.now() - lastAt >= IDLE_TIMEOUT_MS
+}
+
 function getInitialDevSession() {
   if (!import.meta.env.DEV) return null
   try {
+    if (isIdleExpiredNow()) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+      window.localStorage.removeItem(SESSION_STORAGE_KEY)
+      clearLastActivityAt()
+      return null
+    }
     const raw =
       window.sessionStorage.getItem(SESSION_STORAGE_KEY) ||
       window.localStorage.getItem(SESSION_STORAGE_KEY)
@@ -76,11 +119,25 @@ function getInitialDevSession() {
   return null
 }
 
-function hasAdminActiveHint() {
+function hasAdminTabLock() {
   try {
-    return window.localStorage.getItem(ADMIN_ACTIVE_HINT_KEY) === '1'
+    // Clear legacy cross-tab key so new tabs to "/" always open the public website
+    window.localStorage.removeItem(LEGACY_ADMIN_ACTIVE_HINT_KEY)
+    return window.sessionStorage.getItem(ADMIN_TAB_LOCK_KEY) === '1'
   } catch {
     return false
+  }
+}
+
+function setAdminTabLock(locked) {
+  try {
+    if (locked) {
+      window.sessionStorage.setItem(ADMIN_TAB_LOCK_KEY, '1')
+    } else {
+      window.sessionStorage.removeItem(ADMIN_TAB_LOCK_KEY)
+    }
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -89,6 +146,7 @@ function initAndReadPublicPreviewTab() {
     const url = new URL(window.location.href)
     if (url.searchParams.get('preview') === 'site') {
       window.sessionStorage.setItem(PUBLIC_PREVIEW_TAB_KEY, '1')
+      window.sessionStorage.removeItem(ADMIN_TAB_LOCK_KEY)
       url.searchParams.delete('preview')
       const cleanUrl = `${normalizePath(url.pathname)}${url.hash || ''}`
       window.history.replaceState(null, '', cleanUrl)
@@ -100,11 +158,11 @@ function initAndReadPublicPreviewTab() {
   }
 }
 
-function broadcastAuthEvent(type) {
+function broadcastAuthEvent(type, reason = '') {
   try {
     if ('BroadcastChannel' in window) {
       const ch = new window.BroadcastChannel(AUTH_SYNC_CHANNEL)
-      ch.postMessage({ type })
+      ch.postMessage({ type, reason })
       ch.close()
     }
   } catch {
@@ -335,6 +393,8 @@ function App() {
   const [theme, setTheme] = useState(getInitialTheme)
   const [adminLang, setAdminLang] = useState(getInitialAdminLang)
   const [isPublicPreviewTab] = useState(initAndReadPublicPreviewTab)
+  const [isTabLockedToAdmin, setIsTabLockedToAdmin] = useState(hasAdminTabLock)
+  const [loginNotice, setLoginNotice] = useState('')
   const [pathname, setPathname] = useState(() =>
     normalizePath(window.location.pathname),
   )
@@ -346,10 +406,9 @@ function App() {
       initialPath === '/admin' ||
       initialPath.startsWith('/admin/') ||
       initialPath === '/dashboard'
-    // Also check session on public path ONLY if this browser has an active admin session hint
-    // and this tab was NOT explicitly opened via the "View Site" preview link
+    // Only check session on public path if THIS SAME TAB was locked to admin (not a brand-new tab)
     if (isAuthOrAdminPath) return false
-    if (!isPublicPreviewTab && hasAdminActiveHint()) return false
+    if (!isPublicPreviewTab && hasAdminTabLock()) return false
     return true
   })
 
@@ -388,6 +447,11 @@ function App() {
           if (event.data?.type === 'logout') {
             setAdminSession(null)
             setSessionChecked(true)
+            setAdminTabLock(false)
+            setIsTabLockedToAdmin(false)
+            if (event.data?.reason === 'idle') {
+              setLoginNotice('idle')
+            }
             const cur = normalizePath(window.location.pathname)
             if (cur === '/admin' || cur.startsWith('/admin/') || cur === '/dashboard') {
               window.history.replaceState(null, '', '/login')
@@ -417,19 +481,23 @@ function App() {
       .then((data) => {
         if (cancelled) return
         if (data?.user) {
-          setAdminSession(data.user)
-          try {
-            window.localStorage.setItem(ADMIN_ACTIVE_HINT_KEY, '1')
-          } catch {
-            // Ignore storage write errors
+          if (isIdleExpiredNow()) {
+            logoutAdmin().catch(() => {})
+            clearLastActivityAt()
+            setAdminSession(null)
+            setAdminTabLock(false)
+            setIsTabLockedToAdmin(false)
+            setLoginNotice('idle')
+          } else {
+            setAdminSession(data.user)
+            writeLastActivityAt()
+            setAdminTabLock(true)
+            setIsTabLockedToAdmin(true)
           }
         } else {
           setAdminSession(null)
-          try {
-            window.localStorage.removeItem(ADMIN_ACTIVE_HINT_KEY)
-          } catch {
-            // Ignore storage clear errors
-          }
+          setAdminTabLock(false)
+          setIsTabLockedToAdmin(false)
         }
         setSessionChecked(true)
       })
@@ -437,10 +505,10 @@ function App() {
         if (cancelled) return
         if (!(import.meta.env.DEV && err?.isUnavailable)) {
           setAdminSession(null)
-          try {
-            window.localStorage.removeItem(ADMIN_ACTIVE_HINT_KEY)
-          } catch {
-            // Ignore storage clear errors
+          setAdminTabLock(false)
+          setIsTabLockedToAdmin(false)
+          if (err?.status === 401 && /inactivity/i.test(err?.message || '')) {
+            setLoginNotice('idle')
           }
         }
         setSessionChecked(true)
@@ -475,8 +543,11 @@ function App() {
       const sessionPayload = { email, displayName, role }
       setAdminSession(sessionPayload)
       setSessionChecked(true)
+      setLoginNotice('')
+      setAdminTabLock(true)
+      setIsTabLockedToAdmin(true)
+      writeLastActivityAt()
       try {
-        window.localStorage.setItem(ADMIN_ACTIVE_HINT_KEY, '1')
         window.sessionStorage.removeItem(PUBLIC_PREVIEW_TAB_KEY)
         if (import.meta.env.DEV) {
           const serialized = JSON.stringify(sessionPayload)
@@ -496,20 +567,28 @@ function App() {
     [navigate],
   )
 
-  const handleLogout = useCallback(() => {
-    logoutAdmin().catch(() => {})
-    setAdminSession(null)
-    setSessionChecked(true)
-    try {
-      window.localStorage.removeItem(ADMIN_ACTIVE_HINT_KEY)
-      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
-      window.localStorage.removeItem(SESSION_STORAGE_KEY)
-    } catch {
-      // Ignore storage clear errors
-    }
-    broadcastAuthEvent('logout')
-    navigate('/login', { replace: true })
-  }, [navigate])
+  const handleLogout = useCallback(
+    (options) => {
+      const reason = typeof options === 'object' && options?.reason ? options.reason : ''
+      logoutAdmin().catch(() => {})
+      setAdminSession(null)
+      setSessionChecked(true)
+      setAdminTabLock(false)
+      setIsTabLockedToAdmin(false)
+      setLoginNotice(reason === 'idle' ? 'idle' : '')
+      clearLastActivityAt()
+      try {
+        window.localStorage.removeItem(LEGACY_ADMIN_ACTIVE_HINT_KEY)
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+        window.localStorage.removeItem(SESSION_STORAGE_KEY)
+      } catch {
+        // Ignore storage clear errors
+      }
+      broadcastAuthEvent('logout', reason)
+      navigate('/login', { replace: true })
+    },
+    [navigate],
+  )
 
   const handleSessionUpdate = useCallback((updatedUser) => {
     setAdminSession((prev) => {
@@ -531,9 +610,71 @@ function App() {
     })
   }, [])
 
-  // Determine if an authenticated admin is trying to strip /admin/* to jump to public /
+  // Lock THIS SAME TAB inside Admin Console if it was already in Admin (so stripping /admin/* to / bounces back),
+  // while any brand-new tab opened to "/" always loads the public website normally.
   const shouldLockAdminToConsole =
-    Boolean(adminSession) && !isAdminRoute && !isLoginRoute && !isPublicPreviewTab
+    Boolean(adminSession) &&
+    !isAdminRoute &&
+    !isLoginRoute &&
+    isTabLockedToAdmin &&
+    !isPublicPreviewTab
+
+  const isViewingAdminConsole = Boolean(
+    sessionChecked && adminSession && (isAdminRoute || isLoginRoute || shouldLockAdminToConsole),
+  )
+
+  // Ensure the tab lock is persisted to sessionStorage whenever this tab enters the authenticated Admin Console
+  useEffect(() => {
+    if (!isViewingAdminConsole) return
+    setAdminTabLock(true)
+    if (!readLastActivityAt()) {
+      writeLastActivityAt()
+    }
+  }, [isViewingAdminConsole])
+
+  // Idle Auto-Logout after 30 minutes of inactivity (works in both local dev & Cloudflare Pages)
+  useEffect(() => {
+    if (!isViewingAdminConsole) return
+
+    let lastRecordedAt = readLastActivityAt() || Date.now()
+    writeLastActivityAt(lastRecordedAt)
+
+    const markActivity = () => {
+      const now = Date.now()
+      if (now - lastRecordedAt >= ACTIVITY_WRITE_THROTTLE_MS) {
+        lastRecordedAt = now
+        writeLastActivityAt(now)
+      }
+    }
+
+    const checkIdle = () => {
+      const storedLast = readLastActivityAt() || lastRecordedAt
+      if (Date.now() - storedLast >= IDLE_TIMEOUT_MS) {
+        handleLogout({ reason: 'idle' })
+      }
+    }
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        checkIdle()
+      }
+    }
+
+    const activityEvents = ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart']
+    activityEvents.forEach((evt) =>
+      window.addEventListener(evt, markActivity, { passive: true }),
+    )
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus)
+    window.addEventListener('focus', checkIdle)
+    const timer = window.setInterval(checkIdle, IDLE_CHECK_INTERVAL_MS)
+
+    return () => {
+      activityEvents.forEach((evt) => window.removeEventListener(evt, markActivity))
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
+      window.removeEventListener('focus', checkIdle)
+      window.clearInterval(timer)
+    }
+  }, [isViewingAdminConsole, handleLogout])
 
   // Sync URL bar strictly according to security policy once session check completes
   useEffect(() => {
@@ -598,8 +739,12 @@ function App() {
       <Suspense fallback={<AdminRouteFallback lang={adminLang} />}>
         <AdminLoginPage
           lang={adminLang}
+          sessionNotice={loginNotice}
           onLoginSuccess={handleLoginSuccess}
-          onBackHome={() => navigate('/')}
+          onBackHome={() => {
+            setLoginNotice('')
+            navigate('/')
+          }}
           onPrepareDashboard={loadAdminDashboard}
         />
       </Suspense>
