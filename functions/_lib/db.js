@@ -257,6 +257,18 @@ export function generateSixDigitOtp() {
   return String(bytes[0] % 1000000).padStart(6, '0')
 }
 
+function getEnvValue(env, keyName) {
+  if (!env || typeof env !== 'object') return ''
+  if (typeof env[keyName] === 'string' && env[keyName].trim()) {
+    return env[keyName].trim()
+  }
+  const matchedKey = Object.keys(env).find((k) => k.trim() === keyName)
+  if (matchedKey && typeof env[matchedKey] === 'string') {
+    return env[matchedKey].trim()
+  }
+  return ''
+}
+
 export async function sendVerificationEmail(env, { toEmail, code, displayName }) {
   const senderName = 'PT ZEFA KOMODITI NUSANTARA'
   const subject = 'Kode Verifikasi Perubahan Email Admin — PT ZEFA KOMODITI NUSANTARA'
@@ -276,13 +288,17 @@ export async function sendVerificationEmail(env, { toEmail, code, displayName })
     </div>
   `
 
+  const brevoApiKey = getEnvValue(env, 'BREVO_API_KEY')
+  const mailFromEmail = getEnvValue(env, 'MAIL_FROM_EMAIL')
+  const resendApiKey = getEnvValue(env, 'RESEND_API_KEY')
+
   // Provider 1: Brevo (300 free emails/day, works with verified Gmail or custom domain)
-  if (env?.BREVO_API_KEY) {
-    const senderEmail = (env.MAIL_FROM_EMAIL || 'zefakomoditinusantara@gmail.com').trim()
+  if (brevoApiKey) {
+    const senderEmail = mailFromEmail || 'zefakomoditinusantara@gmail.com'
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
-        'api-key': env.BREVO_API_KEY,
+        'api-key': brevoApiKey,
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
@@ -301,12 +317,12 @@ export async function sendVerificationEmail(env, { toEmail, code, displayName })
   }
 
   // Provider 2: Resend (3,000 free emails/month)
-  if (env?.RESEND_API_KEY) {
-    const fromHeader = (env.MAIL_FROM_EMAIL || 'PT ZEFA Admin <onboarding@resend.dev>').trim()
+  if (resendApiKey) {
+    const fromHeader = mailFromEmail || 'PT ZEFA Admin <onboarding@resend.dev>'
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        Authorization: `Bearer ${resendApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
