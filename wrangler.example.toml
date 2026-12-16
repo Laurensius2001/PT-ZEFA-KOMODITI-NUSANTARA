@@ -7,3 +7,6 @@ binding = "DB"
 database_name = "zefa-komoditi-db"
 database_id = "REPLACE_WITH_YOUR_CLOUDFLARE_D1_DATABASE_ID"
 migrations_dir = "migrations"
+
+[ai]
+binding = "AI"

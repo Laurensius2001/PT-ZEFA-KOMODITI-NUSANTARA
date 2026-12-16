@@ -325,3 +325,37 @@ export async function updateAdminPassword({ currentPassword, newPassword, confir
     throw err
   }
 }
+
+async function translateFieldsInDevFallback(fields) {
+  const entries = Object.entries(fields).filter(([, value]) => String(value || '').trim())
+  const results = await Promise.all(
+    entries.map(async ([key, text]) => {
+      try {
+        const res = await fetch(
+          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=id|en`,
+        )
+        if (!res.ok) return [key, text]
+        const data = await res.json()
+        const translated = String(data?.responseData?.translatedText || '').trim()
+        return [key, translated || text]
+      } catch {
+        return [key, text]
+      }
+    }),
+  )
+  return { translations: Object.fromEntries(results), provider: 'dev-fallback' }
+}
+
+export async function translateAdminProductFields({ name, fields }) {
+  try {
+    return await apiRequest('/api/admin/translate', {
+      method: 'POST',
+      body: JSON.stringify({ name, fields }),
+    })
+  } catch (err) {
+    if (import.meta.env.DEV && err?.isUnavailable) {
+      return translateFieldsInDevFallback(fields)
+    }
+    throw err
+  }
+}

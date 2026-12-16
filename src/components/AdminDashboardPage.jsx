@@ -1345,6 +1345,7 @@ function AdminDashboardPage({
                   isSaving={isSavingProduct}
                   onCancel={handleCloseProductForm}
                   onSave={handleSaveProduct}
+                  onNotify={showToast}
                 />
               ) : null}
 

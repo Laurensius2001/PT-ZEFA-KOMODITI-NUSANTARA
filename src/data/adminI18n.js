@@ -123,9 +123,19 @@ export const ADMIN_I18N = {
       shortNameLabel: 'Short Name (Top Card)',
       shortNamePlaceholder: 'e.g. Palm Kernel Expeller',
       bilingualTitle: 'Bilingual Description & Specifications',
-      bilingualLead: 'Complete product copy in both Indonesian and English.',
+      bilingualLead:
+        'Fill in Indonesian once — English is automatically translated and remains freely editable.',
       tabId: 'Indonesian',
       tabEn: 'English',
+      autoTranslateBtn: 'Auto-Translate to EN',
+      translatingBtn: 'Translating...',
+      translatingAndSaving: 'Translating & Saving...',
+      enAutoHint:
+        'Auto-filled from Indonesian. Feel free to review or refine any English wording below.',
+      translatingBanner: 'Translating Indonesian copy into export-grade English...',
+      errNoIndonesianCopy: 'Please enter Indonesian product details first before translating.',
+      errTranslateFailed: 'Auto-translation is temporarily unavailable. You can still edit English manually.',
+      toastTranslated: 'English copy auto-filled from Indonesian. You can refine it anytime.',
       categoryId: 'Category (Indonesian)',
       summaryId: 'Short Summary (Indonesian)',
       detailsId: 'Quality & Handling Details (Indonesian)',
@@ -379,9 +389,21 @@ export const ADMIN_I18N = {
       shortNameLabel: 'Nama Singkat (Kartu Atas)',
       shortNamePlaceholder: 'Contoh: Palm Kernel Expeller',
       bilingualTitle: 'Deskripsi & Spesifikasi Bilingual',
-      bilingualLead: 'Lengkapi konten dalam Bahasa Indonesia dan Bahasa Inggris.',
+      bilingualLead:
+        'Cukup isi Bahasa Indonesia — versi English terisi otomatis dan tetap bisa diedit manual.',
       tabId: 'Bahasa Indonesia',
       tabEn: 'English',
+      autoTranslateBtn: 'Terjemahkan ke Inggris',
+      translatingBtn: 'Menerjemahkan...',
+      translatingAndSaving: 'Menerjemahkan & Menyimpan...',
+      enAutoHint:
+        'Terisi otomatis dari Bahasa Indonesia. Anda tetap bebas mengedit kata-kata Bahasa Inggris di bawah ini.',
+      translatingBanner: 'Sedang menerjemahkan deskripsi ke Bahasa Inggris bisnis ekspor...',
+      errNoIndonesianCopy: 'Isi deskripsi Bahasa Indonesia terlebih dahulu sebelum menerjemahkan.',
+      errTranslateFailed:
+        'Terjemahan otomatis sedang tidak tersedia. Anda tetap dapat mengisi Bahasa Inggris secara manual.',
+      toastTranslated:
+        'Versi Bahasa Inggris berhasil diisi otomatis. Anda tetap bisa mengeditnya manual.',
       categoryId: 'Kategori',
       summaryId: 'Ringkasan Singkat',
       detailsId: 'Detail Penanganan & Kualitas',
